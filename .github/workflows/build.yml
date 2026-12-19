@@ -1,0 +1,23 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: Cloudeko/.github/.github/workflows/build.yml@v1
+    permissions:
+      contents: read
+      checks: write
+      packages: write
+    secrets: inherit
