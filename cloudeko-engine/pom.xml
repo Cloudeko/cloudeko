@@ -40,6 +40,22 @@
       <artifactId>snakeyaml-engine</artifactId>
     </dependency>
     <dependency>
+      <groupId>dev.cloudeko</groupId>
+      <artifactId>cloudeko-supervisor-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>dev.cloudeko</groupId>
+      <artifactId>cloudeko-artifacts-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>dev.cloudeko</groupId>
+      <artifactId>cloudeko-kms-api</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.vertx</groupId>
+      <artifactId>vertx-grpc-client</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <scope>test</scope>
@@ -52,6 +68,21 @@
     <dependency>
       <groupId>org.assertj</groupId>
       <artifactId>assertj-core</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>dev.cloudeko</groupId>
+      <artifactId>cloudeko-supervisor</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>dev.cloudeko</groupId>
+      <artifactId>cloudeko-artifacts</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>dev.cloudeko</groupId>
+      <artifactId>cloudeko-kms</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

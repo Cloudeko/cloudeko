@@ -22,9 +22,11 @@ class ConfigValidatorTest extends ConfigTest {
       workloads:
         web:
           command: [run, "--units=${var.units}", "--url=${var.url}"]
+          run: once
         debugger:
           compatible_with: {env: [dev]}
           command: [debug, "${workloads.web.url}"]
+          run: once
       """;
 
   private ConfigValidator validator(String content) throws IOException, TimeoutException {
@@ -140,14 +142,14 @@ class ConfigValidatorTest extends ConfigTest {
 
   @Test
   void failsOnAKeyThatReferencesAResourceThatDoesNotExistForTheTarget() throws IOException, TimeoutException {
-    ConfigValidator validator = validator(CONFIG + "  proxy:\n    command: [\"${workloads.debugger.url}\"]\n");
+    ConfigValidator validator = validator(CONFIG + "  proxy:\n    command: [\"${workloads.debugger.url}\"]\n    run: once\n");
 
     Map<String, Node> values = readValues("url: a\n");
 
     validator.validate(target("linux", "x64", "dev"), values).await(TIMEOUT);
     assertThat(catchThrowable(() -> validator.validate(target("windows", "x64", "production"), values).await(TIMEOUT)))
         .hasMessage(
-            at(24, 15) + "workloads.debugger.url refers to workloads.debugger, which does not exist for the target "
+            at(26, 15) + "workloads.debugger.url refers to workloads.debugger, which does not exist for the target "
                 + "{os=windows, arch=x64, env=production}.");
   }
 
@@ -159,7 +161,7 @@ class ConfigValidatorTest extends ConfigTest {
 
     validator.validate(target("linux", "x64", "production"), values).await(TIMEOUT);
     assertThat(catchThrowable(() -> validator.validate(target("linux", "x64", "dev"), values).await(TIMEOUT)))
-        .hasMessage(at(22, 22)
+        .hasMessage(at(23, 22)
             + "${workloads.web.urll}: workloads has no attribute urll.");
   }
 
@@ -187,11 +189,11 @@ class ConfigValidatorTest extends ConfigTest {
 
   @Test
   void failsOnAKeyThatTheSchemaOfItsSectionDoesNotDeclare() throws IOException, TimeoutException {
-    ConfigValidator validator = validator(HEADER + "workloads:\n  web:\n    run: always\n    colour: red\n");
+    ConfigValidator validator = validator(HEADER + "workloads:\n  web:\n    run: once\n    command: [run]\n    colour: red\n");
 
     assertThat(catchThrowable(() -> validator.validate(target("linux", "x64", "dev"), Map.of()).await(TIMEOUT)))
         .isInstanceOf(ConfigException.class)
-        .hasMessage(at(15, 13) + "workloads.web.colour: Property \"colour\" does not match additional properties schema.");
+        .hasMessage(at(16, 13) + "workloads.web.colour: Property \"colour\" does not match additional properties schema.");
   }
 
   @Test
@@ -204,15 +206,15 @@ class ConfigValidatorTest extends ConfigTest {
 
   @Test
   void failsOnAnItemOfAListOfAnotherType() throws IOException, TimeoutException {
-    ConfigValidator validator = validator(HEADER + "workloads:\n  web: {command: [run, 1]}\n");
+    ConfigValidator validator = validator(HEADER + "workloads:\n  web: {run: once, command: [run, 1]}\n");
 
     assertThat(catchThrowable(() -> validator.validate(target("linux", "x64", "dev"), Map.of()).await(TIMEOUT)))
-        .hasMessage(at(13, 24) + "workloads.web.command[1]: Instance type number is invalid. Expected string.");
+        .hasMessage(at(13, 35) + "workloads.web.command[1]: Instance type number is invalid. Expected string.");
   }
 
   @Test
   void failsOnARequiredKeyThatIsMissing() throws IOException, TimeoutException {
-    ConfigValidator validator = validator(HEADER + "files:\n  routes: {}\n");
+    ConfigValidator validator = validator(HEADER + "files:\n  routes: {name: a.yaml}\n");
 
     assertThat(catchThrowable(() -> validator.validate(target("linux", "x64", "dev"), Map.of()).await(TIMEOUT)))
         .hasMessage(at(13, 11) + "files.routes: Instance does not have required property \"content\".");
@@ -224,6 +226,7 @@ class ConfigValidatorTest extends ConfigTest {
         artifacts:
           java:
             strip: {select: [{when: {os: windows}, value: one}, {default: 1}]}
+            path: jdk
         """);
 
     validator.validate(target("linux", "x64", "dev"), Map.of()).await(TIMEOUT);
@@ -251,6 +254,7 @@ class ConfigValidatorTest extends ConfigTest {
         workloads:
           web:
             command: [run]
+            run: once
         artifacts:
           java:
         """ + keys);
@@ -270,19 +274,19 @@ class ConfigValidatorTest extends ConfigTest {
 
   @Test
   void passesAnExpressionOfTypeIntThatHasNoReference() throws IOException, TimeoutException {
-    javaWith("    strip: ${1 + 2}\n").validate(target("linux", "x64", "dev"), Map.of()).await(TIMEOUT);
+    javaWith("    path: jdk\n    strip: ${1 + 2}\n").validate(target("linux", "x64", "dev"), Map.of()).await(TIMEOUT);
   }
 
   @Test
   void failsOnAnExpressionOfAnotherTypeThanItsKey() throws IOException, TimeoutException {
     assertThat(validateFailure(javaWith("    strip: ${target.os}\n"))).isInstanceOf(ConfigException.class)
-        .hasMessage(at(17, 12) + "artifacts.java.strip: ${target.os}: Instance type string is invalid. Expected "
+        .hasMessage(at(18, 12) + "artifacts.java.strip: ${target.os}: Instance type string is invalid. Expected "
             + "integer.");
   }
 
   @Test
   void failsOnAnExpressionOfTypeMapWhereItsKeyTakesText() throws IOException, TimeoutException {
-    assertThat(validateFailure(javaWith("    path: ${workloads.web.ports}\n"))).hasMessage(at(17, 11)
+    assertThat(validateFailure(javaWith("    path: ${workloads.web.ports}\n"))).hasMessage(at(18, 11)
         + "artifacts.java.path: ${workloads.web.ports}: Instance type object is invalid. Expected string.");
   }
 
@@ -292,6 +296,7 @@ class ConfigValidatorTest extends ConfigTest {
         workloads:
           web:
             command: [run, "${workloads.web.pid}"]
+            run: once
         """);
 
     assertThat(validateFailure(validator)).hasMessage(at(14, 20)
@@ -300,14 +305,14 @@ class ConfigValidatorTest extends ConfigTest {
 
   @Test
   void failsOnAnExpressionOfTypeDyn() throws IOException, TimeoutException {
-    assertThat(validateFailure(javaWith("    strip: ${dyn(1)}\n"))).hasMessage(at(17, 12)
+    assertThat(validateFailure(javaWith("    strip: ${dyn(1)}\n"))).hasMessage(at(18, 12)
         + "${dyn(1)}: a value of type dyn cannot be checked against the schema of its key.");
   }
 
   @Test
   void checksTextWithAnExpressionAsText() throws IOException, TimeoutException {
     javaWith("    path: jdk-${target.os}\n").validate(target("linux", "x64", "dev"), Map.of()).await(TIMEOUT);
-    assertThat(validateFailure(javaWith("    strip: 1${workloads.web.pid}\n"))).hasMessage(at(17, 12)
+    assertThat(validateFailure(javaWith("    strip: 1${workloads.web.pid}\n"))).hasMessage(at(18, 12)
         + "artifacts.java.strip: 1${workloads.web.pid}: Instance type string is invalid. Expected integer.");
   }
 
@@ -317,11 +322,12 @@ class ConfigValidatorTest extends ConfigTest {
         workloads:
           web:
             run: ${target.os}
+            command: [run]
         """);
 
     validator.validate(target("linux", "x64", "dev"), Map.of()).await(TIMEOUT);
-    assertThat(validateFailure(validator(HEADER + "workloads:\n  web:\n    run: always\n    stop: ${target"
-        + ".os}\n    colour: ${target.os}\n"))).hasMessage(at(16, 13) + "workloads.web.colour: ${target.os}: "
+    assertThat(validateFailure(validator(HEADER + "workloads:\n  web:\n    run: once\n    command: [run]\n    stop: ${target"
+        + ".os}\n    colour: ${target.os}\n"))).hasMessage(at(17, 13) + "workloads.web.colour: ${target.os}: "
             + "Property \"colour\" does not match additional properties schema.");
   }
 

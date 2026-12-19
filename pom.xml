@@ -42,6 +42,9 @@
 
     <cel.version>0.16.0</cel.version>
     <snakeyaml-engine.version>3.2</snakeyaml-engine.version>
+    <cloudeko-supervisor.version>0.2.0</cloudeko-supervisor.version>
+    <cloudeko-artifacts.version>0.2.0</cloudeko-artifacts.version>
+    <cloudeko-kms.version>0.1.1</cloudeko-kms.version>
   </properties>
 
   <dependencyManagement>
@@ -62,6 +65,36 @@
         <groupId>org.snakeyaml</groupId>
         <artifactId>snakeyaml-engine</artifactId>
         <version>${snakeyaml-engine.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-supervisor-api</artifactId>
+        <version>${cloudeko-supervisor.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-supervisor</artifactId>
+        <version>${cloudeko-supervisor.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-artifacts-api</artifactId>
+        <version>${cloudeko-artifacts.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-artifacts</artifactId>
+        <version>${cloudeko-artifacts.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-kms-api</artifactId>
+        <version>${cloudeko-kms.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-kms</artifactId>
+        <version>${cloudeko-kms.version}</version>
       </dependency>
     </dependencies>
   </dependencyManagement>

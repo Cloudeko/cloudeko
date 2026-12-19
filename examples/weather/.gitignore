@@ -1,0 +1,3 @@
+# What the builds of the two applications write.
+/weather/target/
+/frontend/node_modules/

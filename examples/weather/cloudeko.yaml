@@ -23,7 +23,9 @@ variables:
   favourites-password: {type: string, default: ""}
 
 secrets:
-  favourites-password: {description: The password of the favourites database in production}
+  favourites-password:
+    compatible_with: {env: [production]}
+    description: The password of the favourites database in production
 
 artifacts:
   java:
@@ -65,7 +67,7 @@ artifacts:
         - when: {os: windows, arch: x64}
           value: https://github.com/Cloudeko/cloudeko-state/releases/download/v0.1.0/cloudeko-state-windows-x64.zip
   frontend:
-    path: frontend
+    path: ${builds.frontend-modules.output}/../..
 
 builds:
   weather-jar:
@@ -73,9 +75,19 @@ builds:
     command: [mvn, -q, package]
     watch: [src/**, pom.xml]
     output: target/weather.jar
+  frontend-modules:
+    dir: frontend
+    command:
+      select:
+        - when: {os: windows}
+          value: ["${artifacts.node.dir}/node.exe", "${artifacts.node.dir}/node_modules/npm/bin/npm-cli.js", ci, --omit=dev]
+        - default: ["${artifacts.node.dir}/bin/node", "${artifacts.node.dir}/lib/node_modules/npm/bin/npm-cli.js", ci, --omit=dev]
+    watch: [package.json, package-lock.json]
+    output: node_modules/.package-lock.json
 
 files:
   routes:
+    name: routes.yaml
     content: |
       http:
         routers:
@@ -93,8 +105,20 @@ workloads:
         - default: ["${artifacts.cloudeko-state.dir}/cloudeko-state", "${self.data}", "${self.data}/state.sock"]
     ready: {socket: "${self.data}/state.sock"}
 
+  migrate-weather:
+    run: once
+    command:
+      select:
+        - when: {os: windows}
+          value: ["${artifacts.java.dir}/bin/java.exe", -jar, "${builds.weather-jar.output}", migrate]
+        - default: ["${artifacts.java.dir}/bin/java", -jar, "${builds.weather-jar.output}", migrate]
+    env:
+      FAVOURITES_URL: ${var.favourites-url}
+      FAVOURITES_PASSWORD: ${var.favourites-password}
+
   weather:
     run: always
+    wait_for: [workloads.migrate-weather]
     command:
       select:
         - when: {os: windows}
@@ -128,6 +152,7 @@ workloads:
     command:
       select:
         - when: {os: windows}
-          value: ["${artifacts.traefik.dir}/traefik.exe", --entryPoints.web.address=:8080, "--providers.file.filename=${files.routes.path}"]
-        - default: ["${artifacts.traefik.dir}/traefik", --entryPoints.web.address=:8080, "--providers.file.filename=${files.routes.path}"]
+          value: ["${artifacts.traefik.dir}/traefik.exe", --entryPoints.web.address=:8080, --ping=true, --ping.entryPoint=web, "--providers.file.filename=${files.routes.path}"]
+        - default: ["${artifacts.traefik.dir}/traefik", --entryPoints.web.address=:8080, --ping=true, --ping.entryPoint=web, "--providers.file.filename=${files.routes.path}"]
     ports: [{name: web, port: 8080}]
+    ready: {http: /ping, port: web}

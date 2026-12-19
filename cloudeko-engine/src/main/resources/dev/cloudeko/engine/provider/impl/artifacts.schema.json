@@ -1,0 +1,23 @@
+{
+  "keys": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "path": {"type": "string", "minLength": 1},
+      "url": {"type": "string", "pattern": "^https?://"},
+      "strip": {"type": "integer", "minimum": 0}
+    },
+    "oneOf": [
+      {"required": ["path"]},
+      {"required": ["url"]}
+    ]
+  },
+  "attributes": {
+    "type": "object",
+    "properties": {
+      "dir": {"type": "string"},
+      "digest": {"type": "string"}
+    }
+  },
+  "sensitive": []
+}

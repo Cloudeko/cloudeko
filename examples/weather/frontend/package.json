@@ -1,0 +1,16 @@
+{
+  "name": "frontend",
+  "private": true,
+  "type": "module",
+  "description": "The weather page: static files and the weather API under /api, served with Hono on Node.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "hono": "5.0.1"
+  }
+}

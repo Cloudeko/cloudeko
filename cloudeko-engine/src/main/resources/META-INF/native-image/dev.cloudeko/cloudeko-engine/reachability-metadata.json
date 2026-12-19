@@ -1,0 +1,7 @@
+{
+  "resources": [
+    {
+      "glob": "dev/cloudeko/engine/provider/impl/*.schema.json"
+    }
+  ]
+}

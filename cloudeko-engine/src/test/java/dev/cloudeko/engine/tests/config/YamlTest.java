@@ -63,12 +63,12 @@ class YamlTest extends ConfigTest {
   void readsPlainNumbersAndBooleansAsYamlDoesAndKeepsTheirText() throws IOException, TimeoutException {
     Config config = read(HEADER + """
         artifacts:
-          java: {strip: 1, unpack: false, ratio: 0.5, quoted: "2", version: 1.0.0}
+          java: {strip: 1, enabled: false, ratio: 0.5, quoted: "2", version: 1.0.0}
         """);
 
     assertThat(keys(config, "artifacts.java").entries().values()).extracting(value -> value.asText("value"))
         .containsExactly("1", "false", "0.5", "2", "1.0.0");
-    assertThat(keys(config, "artifacts.java").toJson()).isEqualTo(new JsonObject().put("strip", 1).put("unpack",
+    assertThat(keys(config, "artifacts.java").toJson()).isEqualTo(new JsonObject().put("strip", 1).put("enabled",
         false).put("ratio", 0.5).put("quoted", "2").put("version", "1.0.0"));
   }
 

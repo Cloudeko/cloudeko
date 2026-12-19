@@ -1,0 +1,22 @@
+{
+  "keys": {
+    "type": "object",
+    "required": ["dir", "command", "watch", "output"],
+    "additionalProperties": false,
+    "properties": {
+      "dir": {"type": "string"},
+      "command": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+      "watch": {"type": "array", "items": {"type": "string"}},
+      "output": {"type": "string"}
+    }
+  },
+  "attributes": {
+    "type": "object",
+    "properties": {
+      "output": {"type": "string"},
+      "digest": {"type": "string"},
+      "sources": {"type": "string"}
+    }
+  },
+  "sensitive": []
+}

@@ -12,6 +12,8 @@ import dev.cloudeko.engine.config.internal.ConfigReader;
 import dev.cloudeko.engine.config.internal.ConfigValidator;
 import dev.cloudeko.engine.config.internal.ExpressionCompiler;
 import dev.cloudeko.engine.config.internal.Node;
+import dev.cloudeko.engine.provider.impl.SchemaFile;
+import dev.cloudeko.engine.provider.internal.TypeSchema;
 import io.vertx.core.Vertx;
 import io.vertx.core.json.JsonObject;
 import io.vertx.junit5.VertxExtension;
@@ -22,6 +24,7 @@ import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
@@ -89,65 +92,9 @@ public abstract class ConfigTest {
   }
 
   private Map<String, JsonObject> schemas(String kind) {
-    JsonObject sections = new JsonObject("""
-        {
-          "artifacts": {
-            "keys": {"type": "object", "additionalProperties": false, "properties": {
-              "path": {"type": "string"},
-              "url": {"type": "string"},
-              "strip": {"type": "integer"},
-              "unpack": {"type": "boolean"}
-            }},
-            "attributes": {"type": "object", "properties": {"dir": {"type": "string"}, "digest": {"type": "string"}}}
-          },
-          "builds": {
-            "keys": {"type": "object", "additionalProperties": false, "properties": {
-              "dir": {"type": "string"},
-              "command": {"type": "array", "items": {"type": "string"}},
-              "watch": {"type": "array", "items": {"type": "string"}},
-              "output": {"type": "string"}
-            }},
-            "attributes": {"type": "object", "properties": {"output": {"type": "string"}, "digest": {"type": "string"}}}
-          },
-          "files": {
-            "keys": {"type": "object", "additionalProperties": false, "required": ["content"], "properties": {
-              "content": {"type": "string"}
-            }},
-            "attributes": {"type": "object", "properties": {"path": {"type": "string"}, "digest": {"type": "string"}}}
-          },
-          "secrets": {
-            "keys": {"type": "object", "additionalProperties": false, "properties": {
-              "description": {"type": "string"}
-            }},
-            "attributes": {"type": "object", "properties": {"value": {"type": "string"}}}
-          },
-          "workloads": {
-            "keys": {"type": "object", "additionalProperties": false, "properties": {
-              "run": {"enum": ["always", "once"]},
-              "wait_for": {"type": "array", "items": {"type": "string"}},
-              "command": {"type": "array", "items": {"type": "string"}},
-              "dir": {"type": "string"},
-              "env": {"type": "object", "additionalProperties": {"type": "string"}},
-              "ports": {"type": "array", "items": {"oneOf": [
-                {"type": "string"},
-                {"type": "object", "required": ["name", "port"], "properties": {
-                  "name": {"type": "string"}, "port": {"type": "integer"}
-                }}
-              ]}},
-              "ready": {"type": "object"},
-              "stop": {"type": "string"}
-            }},
-            "attributes": {"type": "object", "properties": {
-              "url": {"type": "string"},
-              "ports": {"type": "object", "additionalProperties": {"type": "integer"}},
-              "data": {"type": "string"},
-              "pid": {"type": "integer"},
-              "exit": {"type": "integer"}
-            }}
-          }
-        }
-        """);
-    return sections.fieldNames().stream().collect(Collectors.toMap(section -> section, section -> sections
-        .getJsonObject(section).getJsonObject(kind)));
+    return Stream.of("artifacts", "builds", "files", "secrets", "workloads").map(section -> new SchemaFile(section)
+        .read()).collect(Collectors.toMap(TypeSchema::section,
+            schema -> kind.equals("keys") ? schema.keys()
+                : schema.attributes()));
   }
 }

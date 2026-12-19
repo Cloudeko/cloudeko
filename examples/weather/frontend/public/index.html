@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather now</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="main" aria-busy="true">
+    <section class="now" aria-live="polite">
+      <h1 id="place">Prague</h1>
+      <p class="reading"><span id="temperature">–</span><span class="degree" aria-hidden="true">°</span></p>
+      <p id="summary">Asking the weather service…</p>
+    </section>
+
+    <div class="places" role="group" aria-label="Places"></div>
+
+    <form id="coordinates">
+      <label>Latitude <input name="latitude" value="50.08" inputmode="decimal" required></label>
+      <label>Longitude <input name="longitude" value="14.42" inputmode="decimal" required></label>
+      <button type="submit">Show weather</button>
+      <button type="button" id="locate" hidden>Use my location</button>
+    </form>
+
+    <footer id="instance"></footer>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

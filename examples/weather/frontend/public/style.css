@@ -1,0 +1,168 @@
+/* The page is tinted by the temperature, as a weather map is: --hue runs from violet when it freezes to red when it
+   is hot, and app.js sets it from each reading. Registering it lets the colour change slowly between places. */
+@property --hue {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 215;
+}
+
+:root {
+  --hue: 215;
+  --sky: oklch(0.9 0.07 var(--hue));
+  --sky-high: oklch(0.96 0.035 var(--hue));
+  --ink: oklch(0.26 0.06 var(--hue));
+  --ink-soft: oklch(0.26 0.06 var(--hue) / 0.7);
+  --line: oklch(0.26 0.06 var(--hue) / 0.22);
+  --field: oklch(1 0 0 / 0.4);
+  --font: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+  transition: --hue 1.4s ease-in-out;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sky: oklch(0.3 0.07 var(--hue));
+    --sky-high: oklch(0.22 0.05 var(--hue));
+    --ink: oklch(0.95 0.035 var(--hue));
+    --ink-soft: oklch(0.95 0.035 var(--hue) / 0.72);
+    --line: oklch(0.95 0.035 var(--hue) / 0.25);
+    --field: oklch(0 0 0 / 0.2);
+    color-scheme: dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  background: linear-gradient(to bottom, var(--sky-high), var(--sky) 70%);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+main {
+  width: min(38rem, 100% - 3rem);
+  margin: auto;
+  padding: clamp(2rem, 10vh, 6rem) 0 2.5rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.reading {
+  display: flex;
+  margin: 0.25rem 0 0;
+  font-size: clamp(7rem, 32vw, 13rem);
+  font-weight: 300;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.3s;
+}
+
+.degree {
+  margin: 0.08em 0 0 0.04em;
+  font-size: 0.4em;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--ink-soft);
+}
+
+main[aria-busy="true"] .reading {
+  opacity: 0.35;
+}
+
+#summary {
+  max-width: 40ch;
+  margin: 0.75rem 0 0;
+  font-size: 1.25rem;
+  color: var(--ink-soft);
+}
+
+#summary.error {
+  color: var(--ink);
+}
+
+.places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 3rem;
+}
+
+#coordinates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+input {
+  width: 7.5rem;
+  padding: 0.5rem 0.7rem;
+  border: 1.5px solid var(--line);
+  border-radius: 0.6rem;
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  padding: 0.5rem 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--ink-soft);
+}
+
+button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--sky);
+}
+
+:is(button, input):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+footer {
+  margin-top: 3rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}

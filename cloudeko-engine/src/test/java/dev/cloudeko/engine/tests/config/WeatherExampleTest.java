@@ -10,6 +10,8 @@ import dev.cloudeko.engine.config.internal.Expression;
 import dev.cloudeko.engine.config.internal.ExpressionCompiler;
 import dev.cloudeko.engine.config.internal.Node;
 import dev.cloudeko.engine.config.internal.Reference;
+import dev.cloudeko.engine.config.internal.Resource;
+import io.vertx.core.json.JsonArray;
 import io.vertx.core.json.JsonObject;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,7 +65,34 @@ class WeatherExampleTest extends ConfigTest {
     assertThat(config.variables()).containsOnlyKeys("units", "memory", "favourites-url", "favourites-password");
     assertThat(config.resourcesByAddress().keySet()).containsExactly("secrets.favourites-password", "artifacts.java",
         "artifacts.node", "artifacts.traefik", "artifacts.cloudeko-state", "artifacts.frontend", "builds.weather-jar",
-        "files.routes", "workloads.state", "workloads.weather", "workloads.frontend", "workloads.proxy");
+        "builds.frontend-modules", "files.routes", "workloads.state", "workloads.migrate-weather", "workloads.weather",
+        "workloads.frontend",
+        "workloads.proxy");
+  }
+
+  @Test
+  void keepsThePasswordSecretToProduction() {
+    Resource secret = config.resourcesByAddress().get("secrets.favourites-password");
+
+    assertThat(secret.isCompatible(target("linux", "x64", "production"))).isTrue();
+    assertThat(secret.isCompatible(target("linux", "x64", "staging"))).isFalse();
+    assertThat(secret.isCompatible(target("windows", "x64", "dev"))).isFalse();
+  }
+
+  @Test
+  void migratesBeforeTheWeatherServiceWithTheSameJar() {
+    Target target = target("linux", "x64", "dev");
+    JsonObject migrate = keys("workloads.migrate-weather", target);
+
+    assertThat(migrate.getString("run")).isEqualTo("once");
+    assertThat(migrate.getJsonArray("command")).isEqualTo(new JsonArray().add("${artifacts.java.dir}/bin/java").add(
+        "-jar").add("${builds.weather-jar.output}").add("migrate"));
+    assertThat(command("weather", target)).containsExactly("${artifacts.java.dir}/bin/java", "-Xmx${var.memory}",
+        "-jar", "${builds.weather-jar.output}");
+    assertThat(keys("workloads.weather", target).getJsonArray("wait_for")).isEqualTo(new JsonArray().add(
+        "workloads.migrate-weather"));
+    assertThat(keys("workloads.migrate-weather", target("windows", "x64", "dev")).getJsonArray("command").getString(
+        0)).isEqualTo("${artifacts.java.dir}/bin/java.exe");
   }
 
   @Test
@@ -146,6 +175,45 @@ class WeatherExampleTest extends ConfigTest {
     assertThat(expression.evaluate(Map.of(new Reference.ResourceReference("workloads.frontend", "url"),
         "http://127.0.0.1:40200"))).asString().contains("{url: \"http://127.0.0.1:40200\"}").contains(
             "PathPrefix(`/`)");
+  }
+
+  @Test
+  void writesTheRoutesUnderAYamlName() {
+    assertThat(keys("files.routes", target("linux", "x64", "dev")).getString("name")).isEqualTo("routes.yaml");
+  }
+
+  @Test
+  void installsTheModulesOfTheFrontendWithTheNodeOfTheArtifacts() {
+    JsonObject linux = keys("builds.frontend-modules", target("linux", "arm64", "dev"));
+    JsonObject windows = keys("builds.frontend-modules", target("windows", "x64", "production"));
+
+    assertThat(linux.getString("dir")).isEqualTo("frontend");
+    assertThat(linux.getJsonArray("command")).isEqualTo(new JsonArray().add("${artifacts.node.dir}/bin/node").add(
+        "${artifacts.node.dir}/lib/node_modules/npm/bin/npm-cli.js").add("ci").add("--omit=dev"));
+    assertThat(windows.getJsonArray("command").getString(1)).isEqualTo(
+        "${artifacts.node.dir}/node_modules/npm/bin/npm-cli.js");
+    assertThat(linux.getJsonArray("watch")).isEqualTo(new JsonArray().add("package.json").add("package-lock.json"));
+    assertThat(linux.getString("output")).isEqualTo("node_modules/.package-lock.json");
+  }
+
+  @Test
+  void takesTheFilesOfTheFrontendFromTheFolderItsModulesWereInstalledIn() {
+    Node path = keysWithLocations("artifacts.frontend", target("linux", "x64", "dev")).entries().get("path");
+    Expression expression = compiler(config).compile(path.asText("path"), path.location(), "artifacts");
+
+    assertThat(expression.getReferences()).containsExactly(new Reference.ResourceReference("builds.frontend-modules",
+        "output"));
+    assertThat(expression.evaluate(Map.of(new Reference.ResourceReference("builds.frontend-modules", "output"),
+        "/project/frontend/node_modules/.package-lock.json"))).isEqualTo(
+            "/project/frontend/node_modules/.package-lock.json/../..");
+  }
+
+  @Test
+  void hasTheProxyReadyOnceItAnswersItsPing() {
+    JsonObject proxy = keys("workloads.proxy", target("linux", "x64", "dev"));
+
+    assertThat(proxy.getJsonObject("ready")).isEqualTo(new JsonObject().put("http", "/ping").put("port", "web"));
+    assertThat(command("proxy", target("windows", "x64", "dev"))).contains("--ping=true", "--ping.entryPoint=web");
   }
 
   @Test

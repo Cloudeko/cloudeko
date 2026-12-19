@@ -1,0 +1,19 @@
+{
+  "keys": {
+    "type": "object",
+    "required": ["name", "content"],
+    "additionalProperties": false,
+    "properties": {
+      "name": {"type": "string", "pattern": "^[^/\\\\]+$", "not": {"enum": [".", ".."]}},
+      "content": {"type": "string"}
+    }
+  },
+  "attributes": {
+    "type": "object",
+    "properties": {
+      "path": {"type": "string"},
+      "digest": {"type": "string"}
+    }
+  },
+  "sensitive": []
+}
