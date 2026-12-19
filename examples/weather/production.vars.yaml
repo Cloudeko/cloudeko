@@ -1,0 +1,4 @@
+units: metric
+memory: 512m
+favourites-url: postgresql://db.internal:5432/weather
+favourites-password: ${secrets.favourites-password.value}

@@ -32,9 +32,39 @@
     <tag>HEAD</tag>
   </scm>
 
+  <modules>
+    <module>cloudeko-engine-cel</module>
+    <module>cloudeko-engine</module>
+  </modules>
+
   <properties>
     <github.repository>cloudeko</github.repository>
+
+    <cel.version>0.16.0</cel.version>
+    <snakeyaml-engine.version>3.2</snakeyaml-engine.version>
   </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-engine-cel</artifactId>
+        <version>${project.version}</version>
+        <!-- cel-java as one module; its own jars split packages, so none of them may come along. -->
+        <exclusions>
+          <exclusion>
+            <groupId>dev.cel</groupId>
+            <artifactId>*</artifactId>
+          </exclusion>
+        </exclusions>
+      </dependency>
+      <dependency>
+        <groupId>org.snakeyaml</groupId>
+        <artifactId>snakeyaml-engine</artifactId>
+        <version>${snakeyaml-engine.version}</version>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <repositories>
     <repository>
