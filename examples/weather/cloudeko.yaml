@@ -1,5 +1,5 @@
 name: weather
-version: 0.1.1 # x-release-please-version
+version: 0.1.2-SNAPSHOT # x-release-please-version
 
 labels:
   os:   [linux, windows]
