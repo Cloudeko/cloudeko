@@ -10,7 +10,10 @@
   "separate-pull-requests": false,
   "packages": {
     ".": {
-      "changelog-path": "CHANGELOG.md"
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        "docs/reference/java-api.md"
+      ]
     }
   },
   "changelog-sections": [
