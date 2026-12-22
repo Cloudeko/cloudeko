@@ -5,7 +5,7 @@
   <parent>
     <groupId>dev.cloudeko</groupId>
     <artifactId>cloudeko-project</artifactId>
-    <version>0.1.1-SNAPSHOT</version>
+    <version>0.1.1</version>
   </parent>
 
   <artifactId>cloudeko-cli</artifactId>

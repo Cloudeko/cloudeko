@@ -5,7 +5,7 @@ folder, next to the values file of each environment and `cloudeko.lock`.
 
 ```yaml
 name: weather
-version: 0.1.0 # x-release-please-released-version
+version: 0.1.1 # x-release-please-released-version
 
 labels:
   os:   [linux, windows]

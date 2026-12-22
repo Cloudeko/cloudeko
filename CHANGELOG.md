@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/Cloudeko/cloudeko/compare/v0.1.0...v0.1.1) (2026-12-22)
+
+
+### Fixes
+
+* native cloudeko uses the system dns resolver and native path separators ([a934c7f](https://github.com/Cloudeko/cloudeko/commit/a934c7f3b912b574c35dbcdc1bc281f90e6f97f0))
+
 ## 0.1.0 (2026-12-22)
 
 
