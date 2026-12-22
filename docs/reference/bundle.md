@@ -21,7 +21,7 @@ The bundle of the weather example for `linux-x64` has these entries at its top:
 
 <!-- x-release-please-start-version -->
 ```sh
-ls weather-0.1.0-linux-x64
+ls weather-0.1.0-x64
 ```
 <!-- x-release-please-end -->
 
