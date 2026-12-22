@@ -1,16 +1,11 @@
-// Runs server.js as the engine does, with PORT and WEATHER_URL, in front of a weather service of the test.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
-import { after, before, test } from 'node:test';
+import { join } from 'node:path';
+import { test } from 'node:test';
 
-const weather = createServer((request, response) => {
-  response.setHeader('content-type', 'application/json');
-  response.end(JSON.stringify({ url: request.url, forwardedHost: request.headers['x-forwarded-host'] }));
-});
-let frontend;
-let address;
+const SERVER = join(import.meta.dirname, 'dist', 'server.js');
 
 async function pickPort() {
   const server = createServer().listen(0, '127.0.0.1');
@@ -20,56 +15,95 @@ async function pickPort() {
   return port;
 }
 
-async function startFrontend(weatherUrl) {
+async function startFrontend(t) {
   const port = await pickPort();
-  const child = spawn(process.execPath, ['server.js'], {
-    cwd: import.meta.dirname,
-    env: { ...process.env, PORT: String(port), WEATHER_URL: weatherUrl },
-    stdio: ['ignore', 'pipe', 'inherit'],
+  const child = spawn(process.execPath, [SERVER], {
+    env: { ...process.env, PORT: String(port), NO_COLOR: '1' },
+    stdio: ['ignore', 'pipe', 'ignore'],
   });
+  t.after(() => child.kill());
+  let output = '';
   await new Promise((resolve) => {
     child.stdout.on('data', (chunk) => {
-      if (chunk.toString().includes('Frontend listens')) {
+      output += chunk;
+      if (output.includes('Frontend listens')) {
         resolve();
       }
     });
   });
-  return { child, address: `127.0.0.1:${port}` };
+  return { address: `127.0.0.1:${port}`, output };
 }
 
-before(async () => {
-  weather.listen(0, '127.0.0.1');
-  await once(weather, 'listening');
-  ({ child: frontend, address } = await startFrontend(`http://127.0.0.1:${weather.address().port}`));
-});
+test('serves the page', async (t) => {
+  const { address } = await startFrontend(t);
 
-after(() => {
-  frontend.kill();
-  weather.close();
-});
-
-test('forwards /api to the weather service, with the query and the host it was called at', async () => {
-  const response = await fetch(`http://${address}/api/weather?latitude=50.08&longitude=14.42`);
-
-  assert.equal(response.status, 200);
-  assert.deepEqual(await response.json(), { url: '/weather?latitude=50.08&longitude=14.42', forwardedHost: address });
-});
-
-test('serves the page', async () => {
   const response = await fetch(`http://${address}/`);
 
   assert.equal(response.status, 200);
-  assert.match(await response.text(), /<html/);
+  assert.equal(response.headers.get('content-type'), 'text/html; charset=utf-8');
+  assert.match(await response.text(), /<script type="module" src="app.js"><\/script>/);
 });
 
-test('answers 502 when the weather service does not answer', async () => {
-  const stopped = await startFrontend(`http://127.0.0.1:${await pickPort()}`);
-  try {
-    const response = await fetch(`http://${stopped.address}/api/weather`);
+test('serves the bundled script, which calls the weather service', async (t) => {
+  const { address } = await startFrontend(t);
 
-    assert.equal(response.status, 502);
-    assert.match(await response.text(), /The weather service at .* did not answer/);
-  } finally {
-    stopped.child.kill();
-  }
+  const response = await fetch(`http://${address}/app.js`);
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'text/javascript; charset=utf-8');
+  const script = await response.text();
+  assert.ok(script.includes('application/grpc-web'));
+  assert.ok(!/^import /m.test(script));
+});
+
+test('serves the style sheet', async (t) => {
+  const { address } = await startFrontend(t);
+
+  const response = await fetch(`http://${address}/style.css`);
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('content-type'), 'text/css; charset=utf-8');
+  assert.match(await response.text(), /--hue/);
+});
+
+test('serves its health', async (t) => {
+  const { address } = await startFrontend(t);
+
+  const response = await fetch(`http://${address}/healthz`);
+
+  assert.equal(response.status, 200);
+  assert.equal(await response.text(), 'ok');
+});
+
+test('names the folder that it serves when it starts', async (t) => {
+  const { address, output } = await startFrontend(t);
+
+  assert.equal(output, `Frontend listens on port ${address.split(':')[1]}, and serves the page from `
+    + `${join(import.meta.dirname, 'dist', 'public')}.\n`);
+});
+
+for (const path of ['/nothing', '/api/weather?latitude=50.08&longitude=14.42', '/events', '/server.js']) {
+  test(`responds to ${path} with not found`, async (t) => {
+    const { address } = await startFrontend(t);
+
+    const response = await fetch(`http://${address}${path}`);
+
+    assert.equal(response.status, 404);
+  });
+}
+
+test('fails without the port', async () => {
+  const child = spawn(process.execPath, [SERVER], {
+    env: { ...process.env, PORT: '' },
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  let errors = '';
+  child.stderr.on('data', (chunk) => {
+    errors += chunk;
+  });
+
+  const [code] = await once(child, 'exit');
+
+  assert.equal(code, 1);
+  assert.equal(errors, "Variable 'PORT' is not set.\n");
 });

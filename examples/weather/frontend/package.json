@@ -2,15 +2,26 @@
   "name": "frontend",
   "private": true,
   "type": "module",
-  "description": "The weather page: static files and the weather API under /api, served with Hono on Node.",
+  "description": "The weather page, which calls the weather service with gRPC-Web, and its server: Hono on Node, bundled with esbuild.",
   "scripts": {
+    "generate": "buf generate",
+    "bundle": "esbuild src/app.js public/index.html public/style.css --bundle --format=esm --loader:.html=copy --loader:.css=copy --entry-names=[name] --outdir=dist/public && esbuild server.js --bundle --platform=node --format=esm --outfile=dist/server.js",
+    "build": "npm run generate && npm run bundle",
     "test": "node --test"
   },
   "engines": {
     "node": ">=26"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "2.17.0",
+    "@connectrpc/connect": "2.4.2",
+    "@connectrpc/connect-web": "2.4.2",
     "@hono/node-server": "2.1.11",
     "hono": "5.0.1"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "1.76.0",
+    "@bufbuild/protoc-gen-es": "2.17.0",
+    "esbuild": "0.28.2"
   }
 }

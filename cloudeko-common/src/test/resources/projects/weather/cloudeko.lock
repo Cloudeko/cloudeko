@@ -1,0 +1,17 @@
+{
+  "https://github.com/Cloudeko/cloudeko-pubsub/releases/download/v0.1.0/cloudeko-pubsub-linux-arm64.tar.gz": "sha256:9971906c677e0afadaa3e93220b5f0cb9a1a2433c0209933390233e89e4fdf3c",
+  "https://github.com/Cloudeko/cloudeko-pubsub/releases/download/v0.1.0/cloudeko-pubsub-linux-x64.tar.gz": "sha256:77288c306c3fd279b203dafa5b8af28bded4db72b652239e3ee3d8252ac1c688",
+  "https://github.com/Cloudeko/cloudeko-pubsub/releases/download/v0.1.0/cloudeko-pubsub-windows-x64.zip": "sha256:6a5dc034b93bb94d5b9bc3511a4c0944fbb5e4908f01679efcae09073d13f8b0",
+  "https://github.com/Cloudeko/cloudeko-state/releases/download/v0.1.0/cloudeko-state-linux-arm64.tar.gz": "sha256:8ea7d7881ddf489336a007695a0c047f9e3ff86bfe69e14d1e3db07b026fa80c",
+  "https://github.com/Cloudeko/cloudeko-state/releases/download/v0.1.0/cloudeko-state-linux-x64.tar.gz": "sha256:44b7ad1c84642e80797412ea0b98462850db639ff51482b542e5fac275e1aacd",
+  "https://github.com/Cloudeko/cloudeko-state/releases/download/v0.1.0/cloudeko-state-windows-x64.zip": "sha256:a793efb77f8d05645d71be966799337b7aee139f1146b89d1c35d7f735fa4f56",
+  "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_aarch64_linux_hotspot_25.0.5.1_2.tar.gz": "sha256:c37879e0d08eeb1baa69fcbb7758cd455b7b1c0ceab1e2a136ccb1713c530984",
+  "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz": "sha256:760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0",
+  "https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip": "sha256:849d380ab0a64d9098e7d3a2de28beb73841c3b255c8284f019ccd8748c5eb5b",
+  "https://github.com/traefik/traefik/releases/download/v3.5.3/traefik_v3.5.3_linux_amd64.tar.gz": "sha256:4db5ee36436f3e679d87663246de203ed12c38199a5b1772987a93328169263a",
+  "https://github.com/traefik/traefik/releases/download/v3.5.3/traefik_v3.5.3_linux_arm64.tar.gz": "sha256:7087deeed64b405fa520aecaf80390213092603dace1e2a3482ffc7980ff3392",
+  "https://github.com/traefik/traefik/releases/download/v3.5.3/traefik_v3.5.3_windows_amd64.zip": "sha256:c1a6f61ebeda4e063a968c99d39a129d85ba560e653036f36741747841ac7709",
+  "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-arm64.tar.xz": "sha256:9e5b85bcf94d014fa1790a3215f9d72974ad5832fa9f9b9459fa01d415fd30af",
+  "https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.xz": "sha256:8cca2e7a67e8e7d21ba7929638b18c5ad1c77a3229c1105b687dd1522b7c3fc6",
+  "https://nodejs.org/dist/v26.15.0/node-v26.15.0-win-x64.zip": "sha256:879421a4c4fc4c77a55c8e12ac1e1dadb3c4d4a52292d89d86a853468ba97f53"
+}

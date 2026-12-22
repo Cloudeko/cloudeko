@@ -8,21 +8,65 @@
   <version>1.0.0</version>
 
   <name>Weather</name>
-  <description>An HTTP service that reports the current weather from Open-Meteo, for running under Cloudeko.</description>
+  <description>A gRPC service that reports the current weather from Open-Meteo, keeps it in cloudeko-state and publishes it to cloudeko-pubsub, for running under Cloudeko.</description>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <maven.compiler.release>25</maven.compiler.release>
     <vertx.version>5.2.5</vertx.version>
+    <protobuf.version>4.36.2</protobuf.version>
     <junit.version>6.1.3</junit.version>
     <assertj.version>3.27.7</assertj.version>
+    <threeten-extra.version>1.11.0</threeten-extra.version>
+    <cloudeko-state.version>0.1.0</cloudeko-state.version>
+    <cloudeko-pubsub.version>0.1.0</cloudeko-pubsub.version>
+    <protobuf-maven-plugin.version>5.1.13</protobuf-maven-plugin.version>
   </properties>
+
+  <dependencyManagement>
+    <dependencies>
+      <dependency>
+        <groupId>io.vertx</groupId>
+        <artifactId>vertx-dependencies</artifactId>
+        <version>${vertx.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
+    </dependencies>
+  </dependencyManagement>
 
   <dependencies>
     <dependency>
       <groupId>io.vertx</groupId>
       <artifactId>vertx-core</artifactId>
-      <version>${vertx.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>io.vertx</groupId>
+      <artifactId>vertx-grpc-server</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>io.vertx</groupId>
+      <artifactId>vertx-grpc-client</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.google.protobuf</groupId>
+      <artifactId>protobuf-java</artifactId>
+      <version>${protobuf.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.google.protobuf</groupId>
+      <artifactId>protobuf-java-util</artifactId>
+      <version>${protobuf.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>dev.cloudeko</groupId>
+      <artifactId>cloudeko-state-api</artifactId>
+      <version>${cloudeko-state.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>dev.cloudeko</groupId>
+      <artifactId>cloudeko-pubsub-api</artifactId>
+      <version>${cloudeko-pubsub.version}</version>
     </dependency>
     <dependency>
       <groupId>org.junit.jupiter</groupId>
@@ -36,11 +80,52 @@
       <version>${assertj.version}</version>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>org.threeten</groupId>
+      <artifactId>threeten-extra</artifactId>
+      <version>${threeten-extra.version}</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
+
+  <repositories>
+    <repository>
+      <id>github</id>
+      <name>GitHub Packages</name>
+      <url>https://maven.pkg.github.com/cloudeko/*</url>
+    </repository>
+  </repositories>
 
   <build>
     <finalName>weather</finalName>
     <plugins>
+      <plugin>
+        <groupId>io.github.ascopes</groupId>
+        <artifactId>protobuf-maven-plugin</artifactId>
+        <version>${protobuf-maven-plugin.version}</version>
+        <configuration>
+          <protoc>${protobuf.version}</protoc>
+          <sourceDirectories>
+            <sourceDirectory>${project.basedir}/src/main/proto</sourceDirectory>
+          </sourceDirectories>
+          <plugins>
+            <plugin kind="jvm-maven">
+              <groupId>io.vertx</groupId>
+              <artifactId>vertx-grpc-protoc-plugin2</artifactId>
+              <version>${vertx.version}</version>
+              <mainClass>io.vertx.grpc.plugin.VertxGrpcGenerator</mainClass>
+              <options>grpc-client=true,grpc-service=true</options>
+            </plugin>
+          </plugins>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>generate</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-compiler-plugin</artifactId>

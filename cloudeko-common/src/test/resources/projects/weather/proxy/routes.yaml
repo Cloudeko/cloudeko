@@ -1,0 +1,5 @@
+http:
+  routers:
+    web: {rule: "PathPrefix(`/`)", service: frontend}
+  services:
+    frontend: {loadBalancer: {servers: [{url: "http://127.0.0.1:8082"}]}}

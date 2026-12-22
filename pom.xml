@@ -15,7 +15,7 @@
   <packaging>pom</packaging>
 
   <name>Cloudeko</name>
-  <description>Develops, packages and runs an application made of services on one machine.</description>
+  <description>Develops, packages, and runs an application made of services on one machine.</description>
   <url>https://github.com/cloudeko/cloudeko</url>
 
   <licenses>
@@ -33,33 +33,130 @@
   </scm>
 
   <modules>
-    <module>cloudeko-engine-cel</module>
-    <module>cloudeko-engine</module>
+    <module>cloudeko-model</module>
+    <module>cloudeko-yaml</module>
+    <module>cloudeko-plan</module>
+    <module>cloudeko-common</module>
+    <module>cloudeko-update</module>
+    <module>cloudeko-runtime</module>
+    <module>cloudeko-orchestrator</module>
+    <module>cloudeko-publishing</module>
+    <module>cloudeko-server</module>
+    <module>cloudeko-cli</module>
+    <module>cloudeko-dist</module>
+    <module>cloudeko-it</module>
   </modules>
 
   <properties>
     <github.repository>cloudeko</github.repository>
 
-    <cel.version>0.16.0</cel.version>
     <snakeyaml-engine.version>3.2</snakeyaml-engine.version>
+    <aesh.version>3.19.3</aesh.version>
     <cloudeko-supervisor.version>0.2.0</cloudeko-supervisor.version>
     <cloudeko-artifacts.version>0.2.0</cloudeko-artifacts.version>
     <cloudeko-kms.version>0.1.1</cloudeko-kms.version>
+    <!-- The services that the tests run: java, in the JVM of the tests, or native, the released binaries. -->
+    <cloudeko.services>java</cloudeko.services>
   </properties>
 
   <dependencyManagement>
     <dependencies>
       <dependency>
         <groupId>dev.cloudeko</groupId>
-        <artifactId>cloudeko-engine-cel</artifactId>
+        <artifactId>cloudeko-model</artifactId>
         <version>${project.version}</version>
-        <!-- cel-java as one module; its own jars split packages, so none of them may come along. -->
-        <exclusions>
-          <exclusion>
-            <groupId>dev.cel</groupId>
-            <artifactId>*</artifactId>
-          </exclusion>
-        </exclusions>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-yaml</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-plan</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-common</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-runtime-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-runtime-artifacts</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-runtime-kms</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-runtime-local</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-runtime-supervisor</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-orchestrator</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-publishing-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-publishing-plugins</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-update</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-server-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-server</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-cli</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-common</artifactId>
+        <version>${project.version}</version>
+        <type>test-jar</type>
+      </dependency>
+      <dependency>
+        <groupId>dev.cloudeko</groupId>
+        <artifactId>cloudeko-runtime-api</artifactId>
+        <version>${project.version}</version>
+        <type>test-jar</type>
+      </dependency>
+      <dependency>
+        <groupId>org.aesh</groupId>
+        <artifactId>aesh</artifactId>
+        <version>${aesh.version}</version>
       </dependency>
       <dependency>
         <groupId>org.snakeyaml</groupId>
@@ -108,6 +205,23 @@
   </repositories>
 
   <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-surefire-plugin</artifactId>
+          <configuration>
+            <systemPropertyVariables>
+              <cloudeko.services>${cloudeko.services}</cloudeko.services>
+              <cloudeko.services.downloads>${maven.multiModuleProjectDirectory}/target/services</cloudeko.services.downloads>
+              <cloudeko.services.supervisor.version>${cloudeko-supervisor.version}</cloudeko.services.supervisor.version>
+              <cloudeko.services.artifacts.version>${cloudeko-artifacts.version}</cloudeko.services.artifacts.version>
+              <cloudeko.services.kms.version>${cloudeko-kms.version}</cloudeko.services.kms.version>
+            </systemPropertyVariables>
+          </configuration>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
       <plugin>
         <groupId>com.diffplug.spotless</groupId>

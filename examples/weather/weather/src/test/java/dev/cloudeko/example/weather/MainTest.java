@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class MainTest {
 
@@ -18,7 +19,8 @@ class MainTest {
     ProcessBuilder builder = new ProcessBuilder(Stream.concat(Stream.of(Path.of(System.getProperty("java.home"), "bin",
         "java").toString(), "-cp", System.getProperty("java.class.path"), Main.class.getName()), Stream.of(arguments))
         .toList()).redirectErrorStream(true);
-    builder.environment().keySet().removeIf(name -> name.equals("PORT") || name.startsWith("WEATHER_"));
+    builder.environment().keySet().removeIf(name -> name.equals("PORT") || name.startsWith("WEATHER_") || name
+        .endsWith("_SOCKET"));
     builder.environment().putAll(environment);
     Process process = builder.start();
     String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
@@ -55,6 +57,32 @@ class MainTest {
 
     assertThat(run.exitCode()).isEqualTo(1);
     assertThat(run.output()).isEqualTo("Variable 'WEATHER_UPSTREAM' is not set.\n");
+  }
+
+  @Test
+  void failsWithoutTheStateSocket() throws IOException, InterruptedException {
+    Run run = run(Map.of("PORT", "0", "WEATHER_UNITS", "metric", "WEATHER_UPSTREAM", "http://127.0.0.1:1"));
+
+    assertThat(run).isEqualTo(new Run(1, "Variable 'STATE_SOCKET' is not set.\n"));
+  }
+
+  @Test
+  void failsWithoutThePubSubSocket(@TempDir Path folder) throws IOException, InterruptedException {
+    Run run = run(Map.of("PORT", "0", "WEATHER_UNITS", "metric", "WEATHER_UPSTREAM", "http://127.0.0.1:1",
+        "STATE_SOCKET", folder.resolve("state.sock").toString()));
+
+    assertThat(run).isEqualTo(new Run(1, "Variable 'PUBSUB_SOCKET' is not set.\n"));
+  }
+
+  @Test
+  void failsWhenTheServicesDoNotRun(@TempDir Path folder) throws IOException, InterruptedException {
+    Run run = run(Map.of("PORT", "0", "WEATHER_UNITS", "metric", "WEATHER_UPSTREAM", "http://127.0.0.1:1",
+        "STATE_SOCKET", folder.resolve("state.sock").toString(), "PUBSUB_SOCKET", folder.resolve("pubsub.sock")
+            .toString()));
+
+    assertThat(run.exitCode()).isEqualTo(1);
+    assertThat(run.output()).startsWith("Weather cannot start: ").containsAnyOf(folder.resolve("state.sock")
+        .toString(), folder.resolve("pubsub.sock").toString());
   }
 
   @Test

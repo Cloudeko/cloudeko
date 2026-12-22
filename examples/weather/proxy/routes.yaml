@@ -1,0 +1,12 @@
+http:
+  routers:
+    weather:
+      rule: "PathPrefix(`/weather.v1.WeatherService/`)"
+      middlewares: [grpc-web]
+      service: weather
+    web: {rule: "PathPrefix(`/`)", service: frontend}
+  middlewares:
+    grpc-web: {grpcWeb: {allowOrigins: ["http://127.0.0.1:8080", "http://localhost:8080"]}}
+  services:
+    weather: {loadBalancer: {servers: [{url: "h2c://127.0.0.1:8081"}]}}
+    frontend: {loadBalancer: {servers: [{url: "http://127.0.0.1:8082"}]}}

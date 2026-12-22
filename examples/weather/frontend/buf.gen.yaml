@@ -1,0 +1,8 @@
+version: v2
+inputs:
+  - directory: ../weather/src/main/proto
+plugins:
+  - local: protoc-gen-es
+    out: gen
+    opt: target=js
+clean: true

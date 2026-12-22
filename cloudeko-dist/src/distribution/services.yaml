@@ -1,0 +1,9 @@
+# The services cloudeko-supervisor starts, in this order, and starts again when they exit. The launcher writes this
+# file into the data folder with each program as a path into this folder's bin/, and each socket as a path into the
+# runtime folder. Each service runs in the data folder.
+kms:
+  program: 'bin/cloudeko-kms'
+  arguments: [kms, 'runtime/kms.sock']
+artifacts:
+  program: 'bin/cloudeko-artifacts'
+  arguments: [artifacts, 'runtime/artifacts.sock']

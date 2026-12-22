@@ -1,5 +1,8 @@
 name: release-please
 
+# Runs the shared release, which deploys the jars and builds the native cloudeko binary of each platform. After a
+# release, the dist job turns each binary into the distribution folder of its platform, with the launchers and the
+# released service binaries, and attaches its archive to the release in place of the bare binary.
 on:
   push:
     branches: [ main ]
@@ -11,8 +14,58 @@ permissions:
 jobs:
   release-please:
     uses: Cloudeko/.github/.github/workflows/release-please.yml@v1
+    with:
+      module: cloudeko-dist
+      binary: cloudeko
     permissions:
       contents: write
       pull-requests: write
       packages: write
     secrets: inherit
+
+  # Assembling only copies and packs files, so every platform runs on Linux, which has curl, unzip and 7z.
+  dist:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-x64, archive: tar.gz, extension: '' }
+          - { platform: linux-arm64, archive: tar.gz, extension: '' }
+          - { platform: windows-x64, archive: zip, extension: .exe }
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+      ARCHIVE: cloudeko-${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: cloudeko-${{ matrix.platform }}
+
+      - name: Unpack the native binary
+        run: |
+          mkdir -p cloudeko-dist/target
+          if [ "${{ matrix.archive }}" = zip ]; then
+            unzip -q "$ARCHIVE.zip" -d cloudeko-dist/target
+          else
+            tar -xzf "$ARCHIVE.tar.gz" -C cloudeko-dist/target
+          fi
+          rm "$ARCHIVE.${{ matrix.archive }}"
+          test -f "cloudeko-dist/target/cloudeko${{ matrix.extension }}"
+
+      - name: Assemble the distribution folder
+        run: sh cloudeko-dist/assemble.sh "${{ matrix.platform }}"
+
+      - name: Attach the distribution to the release
+        run: >-
+          gh release upload "$TAG" "cloudeko-dist/target/$ARCHIVE.${{ matrix.archive }}"
+          --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

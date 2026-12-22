@@ -1,0 +1,73 @@
+syntax = "proto3";
+
+package weather.v1;
+
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "WeatherProto";
+option java_package = "dev.cloudeko.example.weather.v1";
+
+// The current weather of a place, from Open-Meteo. The service keeps each forecast for 10 minutes, and publishes each
+// forecast that it fetches from Open-Meteo to the topic `forecasts` of pub/sub.
+service WeatherService {
+  // Returns the current weather of a place: the forecast that the service keeps for it, or a new one from Open-Meteo.
+  // Fails with `INVALID_ARGUMENT` when the place is missing or is not on Earth, and with `UNAVAILABLE` when Open-Meteo
+  // fails.
+  rpc GetForecast(GetForecastRequest) returns (Forecast);
+
+  // Sends each forecast that a weather service fetches from Open-Meteo from now on, until the caller cancels the call.
+  rpc StreamForecasts(StreamForecastsRequest) returns (stream Forecast);
+}
+
+// A place to get the current weather of.
+message GetForecastRequest {
+  // The latitude of the place in degrees, from -90 to 90, such as 50.08. Required.
+  optional double latitude = 1;
+
+  // The longitude of the place in degrees, from -180 to 180, such as 14.42. Required.
+  optional double longitude = 2;
+}
+
+// A request for the forecasts that the weather services fetch.
+message StreamForecastsRequest {
+}
+
+// The current weather of a place.
+message Forecast {
+  // The latitude of the place in degrees, as the request gave it.
+  double latitude = 1;
+
+  // The longitude of the place in degrees, as the request gave it.
+  double longitude = 2;
+
+  // When Open-Meteo measured the weather, to the minute.
+  google.protobuf.Timestamp measure_time = 3;
+
+  // The temperature 2 m above the ground.
+  Measurement temperature = 4;
+
+  // The wind speed 10 m above the ground.
+  Measurement wind_speed = 5;
+
+  // When the weather service fetched the forecast from Open-Meteo.
+  google.protobuf.Timestamp fetch_time = 6;
+
+  // Whether the weather service answered with the forecast that it kept from an earlier request.
+  bool cached = 7;
+
+  // The version of the weather service that sent the forecast, such as 1.0.0.
+  string service_version = 8;
+
+  // The process ID of the weather service that sent the forecast.
+  int64 service_process_id = 9;
+}
+
+// A value with its unit.
+message Measurement {
+  // The value, such as 3.5.
+  double value = 1;
+
+  // The unit, as Open-Meteo writes it, such as km/h or mph.
+  string unit = 2;
+}

@@ -1,4 +1,3 @@
-# yaml-language-server: $schema=.cloudeko/schema.json
 name: weather
 version: 1.0.0
 
@@ -24,7 +23,7 @@ variables:
 
 secrets:
   favourites-password:
-    compatible_with: {env: [production]}
+    when: {env: production}
     description: The password of the favourites database in production
 
 artifacts:
@@ -66,34 +65,51 @@ artifacts:
           value: https://github.com/Cloudeko/cloudeko-state/releases/download/v0.1.0/cloudeko-state-linux-arm64.tar.gz
         - when: {os: windows, arch: x64}
           value: https://github.com/Cloudeko/cloudeko-state/releases/download/v0.1.0/cloudeko-state-windows-x64.zip
-  frontend:
-    path: ${builds.frontend-modules.output}/../..
+  cloudeko-pubsub:
+    url:
+      select:
+        - when: {os: linux, arch: x64}
+          value: https://github.com/Cloudeko/cloudeko-pubsub/releases/download/v0.1.0/cloudeko-pubsub-linux-x64.tar.gz
+        - when: {os: linux, arch: arm64}
+          value: https://github.com/Cloudeko/cloudeko-pubsub/releases/download/v0.1.0/cloudeko-pubsub-linux-arm64.tar.gz
+        - when: {os: windows, arch: x64}
+          value: https://github.com/Cloudeko/cloudeko-pubsub/releases/download/v0.1.0/cloudeko-pubsub-windows-x64.zip
+  proxy-config:
+    path: proxy
 
 builds:
   weather-jar:
     dir: weather
     command: [mvn, -q, package]
-    watch: [src/**, pom.xml]
-    output: target/weather.jar
-  frontend-modules:
+    outputs: [target/weather.jar]
+  frontend-packages:
     dir: frontend
-    command:
+    path:
       select:
         - when: {os: windows}
-          value: ["${artifacts.node.dir}/node.exe", "${artifacts.node.dir}/node_modules/npm/bin/npm-cli.js", ci, --omit=dev]
-        - default: ["${artifacts.node.dir}/bin/node", "${artifacts.node.dir}/lib/node_modules/npm/bin/npm-cli.js", ci, --omit=dev]
-    watch: [package.json, package-lock.json]
-    output: node_modules/.package-lock.json
-
-files:
-  routes:
-    name: routes.yaml
-    content: |
-      http:
-        routers:
-          web: {rule: "PathPrefix(`/`)", service: frontend}
-        services:
-          frontend: {loadBalancer: {servers: [{url: "${workloads.frontend.url}"}]}}
+          value: ["${artifacts.node.dir}"]
+        - default: ["${artifacts.node.dir}/bin"]
+    command: [npm, ci]
+    inputs: [package.json, package-lock.json]
+    outputs: [node_modules/**]
+  frontend:
+    dir: .
+    path:
+      select:
+        - when: {os: windows}
+          value: ["${builds.frontend-packages.dir}/node_modules/.bin", "${artifacts.node.dir}"]
+        - default: ["${builds.frontend-packages.dir}/node_modules/.bin", "${artifacts.node.dir}/bin"]
+    env:
+      NODE_PATH: ${builds.frontend-packages.dir}/node_modules
+    command: [npm, --prefix, frontend, run, build]
+    inputs:
+      - frontend/package.json
+      - frontend/buf.gen.yaml
+      - frontend/server.js
+      - frontend/src/**
+      - frontend/public/**
+      - weather/src/main/proto/**
+    outputs: [frontend/dist/**]
 
 workloads:
   state:
@@ -101,17 +117,26 @@ workloads:
     command:
       select:
         - when: {os: windows}
-          value: ["${artifacts.cloudeko-state.dir}/cloudeko-state.exe", "${self.data}", "${self.data}/state.sock"]
-        - default: ["${artifacts.cloudeko-state.dir}/cloudeko-state", "${self.data}", "${self.data}/state.sock"]
-    ready: {socket: "${self.data}/state.sock"}
+          value: ["${artifacts.cloudeko-state.dir}/cloudeko-state.exe", "${self.data}", "${self.runtime}/state.sock"]
+        - default: ["${artifacts.cloudeko-state.dir}/cloudeko-state", "${self.data}", "${self.runtime}/state.sock"]
+    ready: {socket: "${self.runtime}/state.sock"}
+
+  pubsub:
+    run: always
+    command:
+      select:
+        - when: {os: windows}
+          value: ["${artifacts.cloudeko-pubsub.dir}/cloudeko-pubsub.exe", "${self.data}", "${self.runtime}/pubsub.sock"]
+        - default: ["${artifacts.cloudeko-pubsub.dir}/cloudeko-pubsub", "${self.data}", "${self.runtime}/pubsub.sock"]
+    ready: {socket: "${self.runtime}/pubsub.sock"}
 
   migrate-weather:
     run: once
     command:
       select:
         - when: {os: windows}
-          value: ["${artifacts.java.dir}/bin/java.exe", -jar, "${builds.weather-jar.output}", migrate]
-        - default: ["${artifacts.java.dir}/bin/java", -jar, "${builds.weather-jar.output}", migrate]
+          value: ["${artifacts.java.dir}/bin/java.exe", -jar, "${builds.weather-jar.dir}/target/weather.jar", migrate]
+        - default: ["${artifacts.java.dir}/bin/java", -jar, "${builds.weather-jar.dir}/target/weather.jar", migrate]
     env:
       FAVOURITES_URL: ${var.favourites-url}
       FAVOURITES_PASSWORD: ${var.favourites-password}
@@ -122,20 +147,22 @@ workloads:
     command:
       select:
         - when: {os: windows}
-          value: ["${artifacts.java.dir}/bin/java.exe", "-Xmx${var.memory}", -jar, "${builds.weather-jar.output}"]
-        - default: ["${artifacts.java.dir}/bin/java", "-Xmx${var.memory}", -jar, "${builds.weather-jar.output}"]
+          value: ["${artifacts.java.dir}/bin/java.exe", "-Xmx${var.memory}", -jar, "${builds.weather-jar.dir}/target/weather.jar"]
+        - default: ["${artifacts.java.dir}/bin/java", "-Xmx${var.memory}", -jar, "${builds.weather-jar.dir}/target/weather.jar"]
     env:
+      PORT: "8081"
       WEATHER_UNITS: ${var.units}
       WEATHER_UPSTREAM: https://api.open-meteo.com
-      STATE_SOCKET: ${workloads.state.data}/state.sock
+      STATE_SOCKET: ${workloads.state.runtime}/state.sock
+      PUBSUB_SOCKET: ${workloads.pubsub.runtime}/pubsub.sock
       FAVOURITES_URL: ${var.favourites-url}
       FAVOURITES_PASSWORD: ${var.favourites-password}
-    ports: [http]
-    ready: {http: /ready, port: http}
+    ready: {http: "http://127.0.0.1:8081/ready"}
 
   frontend:
     run: always
-    dir: ${artifacts.frontend.dir}
+    wait_for: [workloads.weather]
+    dir: ${builds.frontend.dir}/frontend/dist
     command:
       select:
         - when: {os: windows}
@@ -143,16 +170,15 @@ workloads:
         - default: ["${artifacts.node.dir}/bin/node", server.js]
     env:
       NO_COLOR: "1"
-      WEATHER_URL: ${workloads.weather.url}
-    ports: [http]
-    ready: {http: /healthz, port: http}
+      PORT: "8082"
+    ready: {http: "http://127.0.0.1:8082/healthz"}
 
   proxy:
     run: always
+    wait_for: [workloads.frontend]
     command:
       select:
         - when: {os: windows}
-          value: ["${artifacts.traefik.dir}/traefik.exe", --entryPoints.web.address=:8080, --ping=true, --ping.entryPoint=web, "--providers.file.filename=${files.routes.path}"]
-        - default: ["${artifacts.traefik.dir}/traefik", --entryPoints.web.address=:8080, --ping=true, --ping.entryPoint=web, "--providers.file.filename=${files.routes.path}"]
-    ports: [{name: web, port: 8080}]
-    ready: {http: /ping, port: web}
+          value: ["${artifacts.traefik.dir}/traefik.exe", --entryPoints.web.address=:8080, "--providers.file.filename=${artifacts.proxy-config.dir}/routes.yaml"]
+        - default: ["${artifacts.traefik.dir}/traefik", --entryPoints.web.address=:8080, "--providers.file.filename=${artifacts.proxy-config.dir}/routes.yaml"]
+    ready: {http: "http://127.0.0.1:8080/healthz"}

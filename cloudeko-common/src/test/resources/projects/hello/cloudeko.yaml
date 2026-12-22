@@ -1,0 +1,49 @@
+name: hello
+version: 1.0.0
+labels:
+  os: [linux, mac os x, windows]
+  arch: [x64, arm64]
+targets:
+  - {os: linux, arch: x64}
+  - {os: linux, arch: arm64}
+  - {os: mac os x, arch: x64}
+  - {os: mac os x, arch: arm64}
+  - {os: windows, arch: x64}
+  - {os: windows, arch: arm64}
+environments:
+  dev: {mode: live, values: dev.vars.yaml}
+variables:
+  java: {type: string}
+  greeting: {type: string, default: hello}
+  port: {type: string}
+secrets:
+  token: {description: the token of the web server}
+artifacts:
+  app: {path: app}
+builds:
+  version:
+    dir: build
+    command: [/bin/sh, -c, "tr -d '\\n' < VERSION > out.txt"]
+    inputs: [VERSION]
+    outputs: [out.txt]
+workloads:
+  migrate:
+    run: once
+    command: [/bin/sh, -c, "echo migrated > migrated.txt"]
+  web:
+    run: always
+    wait_for: [workloads.migrate]
+    command: ["${var.java}", "${artifacts.app.dir}/Server.java"]
+    env:
+      PORT: ${var.port}
+      GREETING: ${var.greeting}
+      TOKEN: ${secrets.token.value}
+      VERSION_FILE: ${builds.version.dir}/out.txt
+      VERSION_DIGEST: ${builds.version.digest}
+    ready: {http: "http://127.0.0.1:${var.port}/ready"}
+  client:
+    run: once
+    wait_for: [workloads.web]
+    command: [/bin/sh, -c, "echo $WEB_URL > url.txt"]
+    env:
+      WEB_URL: http://127.0.0.1:${var.port}

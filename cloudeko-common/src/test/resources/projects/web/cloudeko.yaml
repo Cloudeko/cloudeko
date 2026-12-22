@@ -1,0 +1,35 @@
+name: hello
+version: 1.0.0
+labels:
+  os: [linux, mac os x, windows]
+  arch: [x64, arm64]
+targets:
+  - {os: linux, arch: x64}
+  - {os: linux, arch: arm64}
+  - {os: mac os x, arch: x64}
+  - {os: mac os x, arch: arm64}
+  - {os: windows, arch: x64}
+  - {os: windows, arch: arm64}
+environments:
+  dev: {mode: live, values: dev.vars.yaml}
+variables:
+  java: {type: string}
+  port: {type: string}
+secrets:
+  token: {description: the token of the web server}
+artifacts:
+  app: {path: app}
+workloads:
+  web:
+    run: always
+    command: ["${var.java}", "${artifacts.app.dir}/Server.java"]
+    env:
+      PORT: ${var.port}
+      TOKEN: ${secrets.token.value}
+    ready: {http: "http://127.0.0.1:${var.port}/"}
+  client:
+    run: once
+    wait_for: [workloads.web]
+    command: [/bin/sh, -c, "echo calling $WEB_URL"]
+    env:
+      WEB_URL: http://127.0.0.1:${var.port}

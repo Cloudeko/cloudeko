@@ -1,0 +1,8 @@
+dev.cloudeko.publishing.plugins.ArtifactBundlePlugin
+dev.cloudeko.publishing.plugins.BuildOutputBundlePlugin
+dev.cloudeko.publishing.plugins.ProjectFileBundlePlugin
+dev.cloudeko.publishing.plugins.ServiceBundlePlugin
+dev.cloudeko.publishing.plugins.LauncherBundlePlugin
+dev.cloudeko.publishing.plugins.ManifestBundlePlugin
+dev.cloudeko.publishing.plugins.FolderBundlePlugin
+dev.cloudeko.publishing.plugins.ArchiveBundlePlugin

@@ -1,3 +1,7 @@
 # What the builds of the two applications write.
 /weather/target/
 /frontend/node_modules/
+/frontend/gen/
+/frontend/dist/
+# What cloudeko writes: the state, when the data folder is .cloudeko.
+/.cloudeko/

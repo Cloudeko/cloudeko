@@ -1,0 +1,170 @@
+name: weather
+version: 1.0.0
+
+labels:
+  os:   [linux, windows]
+  arch: [x64, arm64]
+
+targets:
+  - {os: linux,   arch: x64}
+  - {os: linux,   arch: arm64}
+  - {os: windows, arch: x64}
+
+environments:
+  dev:        {mode: live,      values: dev.vars.yaml}
+  staging:    {mode: immutable, values: staging.vars.yaml}
+  production: {mode: immutable, values: production.vars.yaml}
+
+variables:
+  units:         {type: string, default: imperial}
+  memory:        {type: string, default: 128m}
+  favourites-url: {type: string, default: "sqlite:favourites.db"}
+  favourites-password: {type: string, default: ""}
+
+secrets:
+  favourites-password:
+    when: {env: production}
+    description: The password of the favourites database in production
+
+artifacts:
+  java:
+    strip: 1
+    url:
+      select:
+        - when: {os: linux, arch: x64}
+          value: https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz
+        - when: {os: linux, arch: arm64}
+          value: https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_aarch64_linux_hotspot_25.0.5.1_2.tar.gz
+        - when: {os: windows, arch: x64}
+          value: https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_windows_hotspot_25.0.5.1_2.zip
+  node:
+    strip: 1
+    url:
+      select:
+        - when: {os: linux, arch: x64}
+          value: https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-x64.tar.xz
+        - when: {os: linux, arch: arm64}
+          value: https://nodejs.org/dist/v26.15.0/node-v26.15.0-linux-arm64.tar.xz
+        - when: {os: windows, arch: x64}
+          value: https://nodejs.org/dist/v26.15.0/node-v26.15.0-win-x64.zip
+  traefik:
+    url:
+      select:
+        - when: {os: linux, arch: x64}
+          value: https://github.com/traefik/traefik/releases/download/v3.5.3/traefik_v3.5.3_linux_amd64.tar.gz
+        - when: {os: linux, arch: arm64}
+          value: https://github.com/traefik/traefik/releases/download/v3.5.3/traefik_v3.5.3_linux_arm64.tar.gz
+        - when: {os: windows, arch: x64}
+          value: https://github.com/traefik/traefik/releases/download/v3.5.3/traefik_v3.5.3_windows_amd64.zip
+  cloudeko-state:
+    url:
+      select:
+        - when: {os: linux, arch: x64}
+          value: https://github.com/Cloudeko/cloudeko-state/releases/download/v0.1.0/cloudeko-state-linux-x64.tar.gz
+        - when: {os: linux, arch: arm64}
+          value: https://github.com/Cloudeko/cloudeko-state/releases/download/v0.1.0/cloudeko-state-linux-arm64.tar.gz
+        - when: {os: windows, arch: x64}
+          value: https://github.com/Cloudeko/cloudeko-state/releases/download/v0.1.0/cloudeko-state-windows-x64.zip
+  cloudeko-pubsub:
+    url:
+      select:
+        - when: {os: linux, arch: x64}
+          value: https://github.com/Cloudeko/cloudeko-pubsub/releases/download/v0.1.0/cloudeko-pubsub-linux-x64.tar.gz
+        - when: {os: linux, arch: arm64}
+          value: https://github.com/Cloudeko/cloudeko-pubsub/releases/download/v0.1.0/cloudeko-pubsub-linux-arm64.tar.gz
+        - when: {os: windows, arch: x64}
+          value: https://github.com/Cloudeko/cloudeko-pubsub/releases/download/v0.1.0/cloudeko-pubsub-windows-x64.zip
+  frontend:
+    path: ${builds.frontend-modules.dir}
+  proxy-config:
+    path: proxy
+
+builds:
+  weather-jar:
+    dir: weather
+    command: [mvn, -q, package]
+    outputs: [target/weather.jar]
+  frontend-modules:
+    dir: frontend
+    path:
+      select:
+        - when: {os: windows}
+          value: ["${artifacts.node.dir}"]
+        - default: ["${artifacts.node.dir}/bin"]
+    command: [npm, ci, --omit=dev]
+    inputs: [package.json, package-lock.json]
+    outputs: [node_modules/**]
+
+workloads:
+  state:
+    run: always
+    command:
+      select:
+        - when: {os: windows}
+          value: ["${artifacts.cloudeko-state.dir}/cloudeko-state.exe", "${self.data}", "${self.runtime}/state.sock"]
+        - default: ["${artifacts.cloudeko-state.dir}/cloudeko-state", "${self.data}", "${self.runtime}/state.sock"]
+    ready: {socket: "${self.runtime}/state.sock"}
+
+  pubsub:
+    run: always
+    command:
+      select:
+        - when: {os: windows}
+          value: ["${artifacts.cloudeko-pubsub.dir}/cloudeko-pubsub.exe", "${self.data}", "${self.runtime}/pubsub.sock"]
+        - default: ["${artifacts.cloudeko-pubsub.dir}/cloudeko-pubsub", "${self.data}", "${self.runtime}/pubsub.sock"]
+    ready: {socket: "${self.runtime}/pubsub.sock"}
+
+  migrate-weather:
+    run: once
+    command:
+      select:
+        - when: {os: windows}
+          value: ["${artifacts.java.dir}/bin/java.exe", -jar, "${builds.weather-jar.dir}/target/weather.jar", migrate]
+        - default: ["${artifacts.java.dir}/bin/java", -jar, "${builds.weather-jar.dir}/target/weather.jar", migrate]
+    env:
+      FAVOURITES_URL: ${var.favourites-url}
+      FAVOURITES_PASSWORD: ${var.favourites-password}
+
+  weather:
+    run: always
+    wait_for: [workloads.migrate-weather]
+    command:
+      select:
+        - when: {os: windows}
+          value: ["${artifacts.java.dir}/bin/java.exe", "-Xmx${var.memory}", -jar, "${builds.weather-jar.dir}/target/weather.jar"]
+        - default: ["${artifacts.java.dir}/bin/java", "-Xmx${var.memory}", -jar, "${builds.weather-jar.dir}/target/weather.jar"]
+    env:
+      PORT: "8081"
+      WEATHER_UNITS: ${var.units}
+      WEATHER_UPSTREAM: https://api.open-meteo.com
+      STATE_SOCKET: ${workloads.state.runtime}/state.sock
+      PUBSUB_SOCKET: ${workloads.pubsub.runtime}/pubsub.sock
+      FAVOURITES_URL: ${var.favourites-url}
+      FAVOURITES_PASSWORD: ${var.favourites-password}
+    ready: {http: "http://127.0.0.1:8081/ready"}
+
+  frontend:
+    run: always
+    wait_for: [workloads.weather]
+    dir: ${artifacts.frontend.dir}
+    command:
+      select:
+        - when: {os: windows}
+          value: ["${artifacts.node.dir}/node.exe", server.js]
+        - default: ["${artifacts.node.dir}/bin/node", server.js]
+    env:
+      NO_COLOR: "1"
+      PORT: "8082"
+      WEATHER_URL: http://127.0.0.1:8081
+      PUBSUB_SOCKET: ${workloads.pubsub.runtime}/pubsub.sock
+    ready: {http: "http://127.0.0.1:8082/healthz"}
+
+  proxy:
+    run: always
+    wait_for: [workloads.frontend]
+    command:
+      select:
+        - when: {os: windows}
+          value: ["${artifacts.traefik.dir}/traefik.exe", --entryPoints.web.address=:8080, "--providers.file.filename=${artifacts.proxy-config.dir}/routes.yaml"]
+        - default: ["${artifacts.traefik.dir}/traefik", --entryPoints.web.address=:8080, "--providers.file.filename=${artifacts.proxy-config.dir}/routes.yaml"]
+    ready: {http: "http://127.0.0.1:8080/healthz"}

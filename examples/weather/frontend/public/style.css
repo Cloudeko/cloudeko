@@ -161,6 +161,65 @@ button[aria-pressed="true"] {
   outline-offset: 2px;
 }
 
+.feed {
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+#feed-empty {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+#feed {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#feed li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) auto auto;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  animation: arrive 0.6s ease-out;
+}
+
+#feed strong {
+  font-weight: 600;
+}
+
+#feed time {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(-0.25rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #feed li {
+    animation: none;
+  }
+}
+
 footer {
   margin-top: 3rem;
   font-size: 0.875rem;

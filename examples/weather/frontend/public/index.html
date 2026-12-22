@@ -10,8 +10,8 @@
   <main id="main" aria-busy="true">
     <section class="now" aria-live="polite">
       <h1 id="place">Prague</h1>
-      <p class="reading"><span id="temperature">–</span><span class="degree" aria-hidden="true">°</span></p>
-      <p id="summary">Asking the weather service…</p>
+      <p class="reading"><span id="temperature">-</span><span class="degree" aria-hidden="true">&deg;</span></p>
+      <p id="summary">Asking the weather service...</p>
     </section>
 
     <div class="places" role="group" aria-label="Places"></div>
@@ -22,6 +22,12 @@
       <button type="submit">Show weather</button>
       <button type="button" id="locate" hidden>Use my location</button>
     </form>
+
+    <section class="feed" aria-labelledby="feed-title">
+      <h2 id="feed-title">Fetched just now</h2>
+      <p id="feed-empty">Each place that anyone looks up shows here when the weather service fetches it from Open-Meteo.</p>
+      <ol id="feed" aria-live="polite"></ol>
+    </section>
 
     <footer id="instance"></footer>
   </main>

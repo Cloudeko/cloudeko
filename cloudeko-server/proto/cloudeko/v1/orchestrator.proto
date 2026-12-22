@@ -1,0 +1,167 @@
+syntax = "proto3";
+
+package cloudeko.v1;
+
+import "google/api/annotations.proto";
+
+option java_multiple_files = true;
+option java_outer_classname = "OrchestratorProto";
+option java_package = "dev.cloudeko.server.api.v1";
+
+// The orchestrator of every environment in one data folder, which runs under the supervisor. A program uses it to
+// install updates to its packages while the command line is not running. An install runs in the orchestrator, not in
+// the program that requests it, because the install can replace the program's own process. Every call names its
+// environment, and fails with `INVALID_ARGUMENT` when `environment` is empty and with `NOT_FOUND` when the project
+// has no such environment. Every program that can connect to the socket can call the service.
+service OrchestratorService {
+  // Lists each package in the project's `updates`, with its installed version and the newer versions in the feed.
+  // Fails with `FAILED_PRECONDITION` when the project has no `updates`, and with `UNAVAILABLE` when the feed cannot be
+  // read or its signature does not match.
+  rpc ListUpdates(ListUpdatesRequest) returns (ListUpdatesResponse) {
+    option (google.api.http) = {get: "/v1/environments/{environment}/updates"};
+  }
+
+  // Plans installing one version of a package, and returns the changes that the install would make. Fails with
+  // `INVALID_ARGUMENT` when `name` or `version` is empty, and with `NOT_FOUND` when the project has no such package or
+  // the feed has no such version for this machine's target.
+  rpc PlanUpdate(PlanUpdateRequest) returns (PlanUpdateResponse) {
+    option (google.api.http) = {
+      post: "/v1/environments/{environment}/updates/{name}:plan"
+      body: "*"
+    };
+  }
+
+  // Starts installing one version of a package, and returns its operation. The operation keeps running after the call
+  // returns. Fails as `PlanUpdate` does.
+  rpc InstallUpdate(InstallUpdateRequest) returns (Operation) {
+    option (google.api.http) = {
+      post: "/v1/environments/{environment}/updates/{name}:install"
+      body: "*"
+    };
+  }
+
+  // Starts installing the package version that was installed before the current one, and returns its operation.
+  // Fails with `INVALID_ARGUMENT` when `name` is empty, and with `FAILED_PRECONDITION` when the environment keeps no
+  // earlier version.
+  rpc RollbackUpdate(RollbackUpdateRequest) returns (Operation) {
+    option (google.api.http) = {
+      post: "/v1/environments/{environment}/updates/{name}:rollback"
+      body: "*"
+    };
+  }
+
+  // Returns an operation that the service started in the environment. Fails with `NOT_FOUND` when the service
+  // started no operation with this `id` in the environment.
+  rpc GetOperation(GetOperationRequest) returns (Operation) {
+    option (google.api.http) = {get: "/v1/environments/{environment}/operations/{id}"};
+  }
+}
+
+// A request to list the updates.
+message ListUpdatesRequest {
+  // The environment, one of the environments in `cloudeko.yaml`. Required.
+  string environment = 1;
+}
+
+// The packages and their updates.
+message ListUpdatesResponse {
+  // Each package in the project's `updates`.
+  repeated Package packages = 1;
+}
+
+// A package in the update feed.
+message Package {
+  // The package's name in `updates.packages`.
+  string name = 1;
+  // The installed version, or empty when the environment installed no version from the feed.
+  string installed_version = 2;
+  // The versions newer than the installed one, newest first. Every version when none is installed.
+  repeated PackageVersion versions = 3;
+}
+
+// One version of a package.
+message PackageVersion {
+  // The version, as the feed names it.
+  string version = 1;
+  // The release notes, or empty when the feed has none.
+  string notes = 2;
+  // The sha256 digest of the version's file for each target, such as `linux-x64`.
+  map<string, string> digests = 3;
+}
+
+// A request to plan an install.
+message PlanUpdateRequest {
+  // The package, one of `updates.packages`. Required.
+  string name = 1;
+  // The version to install, as the feed names it. Required.
+  string version = 2;
+  // The environment, one of the environments in `cloudeko.yaml`. Required.
+  string environment = 3;
+}
+
+// The changes that an install would make.
+message PlanUpdateResponse {
+  // The changes, in the order that an apply makes them.
+  repeated ResourceChange changes = 1;
+}
+
+// One change in a plan.
+message ResourceChange {
+  // `create`, `update`, `replace`, `restart`, or `delete`.
+  string action = 1;
+  // The resource, such as `workloads.weather`.
+  string address = 2;
+  // The keys that cause the change, the resources it reads whose digest changed, or the workloads whose replacement
+  // restarts it.
+  repeated string reasons = 3;
+}
+
+// A request to install a version.
+message InstallUpdateRequest {
+  // The package, one of `updates.packages`. Required.
+  string name = 1;
+  // The version to install, as the feed names it. Required.
+  string version = 2;
+  // The environment, one of the environments in `cloudeko.yaml`. Required.
+  string environment = 3;
+}
+
+// A request to roll back to the version installed before the current one.
+message RollbackUpdateRequest {
+  // The package, one of `updates.packages`. Required.
+  string name = 1;
+  // The environment, one of the environments in `cloudeko.yaml`. Required.
+  string environment = 2;
+}
+
+// A request to get an operation.
+message GetOperationRequest {
+  // The operation's ID, as `InstallUpdate` or `RollbackUpdate` returned it.
+  string id = 1;
+  // The environment that the operation runs in. Required.
+  string environment = 2;
+}
+
+// An install or rollback that runs in the orchestrator.
+message Operation {
+  // The ID that `GetOperation` accepts.
+  string id = 1;
+  // Whether the operation runs, succeeded, or failed.
+  OperationState state = 2;
+  // The resource that the operation applies while it runs, or empty between resources.
+  string resource = 3;
+  // Why the operation failed, or empty unless it failed.
+  string error = 4;
+}
+
+// The state of an operation.
+enum OperationState {
+  // Never set.
+  OPERATION_STATE_UNSPECIFIED = 0;
+  // The operation runs.
+  OPERATION_STATE_RUNNING = 1;
+  // The operation applied every change.
+  OPERATION_STATE_SUCCEEDED = 2;
+  // The operation stopped at a failure, which `error` names.
+  OPERATION_STATE_FAILED = 3;
+}

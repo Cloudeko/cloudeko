@@ -1,18 +1,24 @@
 package dev.cloudeko.example.weather;
 
+import dev.cloudeko.pubsub.client.BrokerDriver;
+import dev.cloudeko.pubsub.client.PubSubBroker;
+import dev.cloudeko.pubsub.client.PubSubClient;
+import dev.cloudeko.pubsub.client.PubSubClientOptions;
+import dev.cloudeko.state.client.ConnectOptions;
+import dev.cloudeko.state.client.StateClient;
+import dev.cloudeko.state.client.StateClientOptions;
+import dev.cloudeko.state.client.StateStore;
+import dev.cloudeko.state.client.StoreDriver;
+import io.vertx.core.CompositeFuture;
+import io.vertx.core.Future;
 import io.vertx.core.Vertx;
+import java.time.Clock;
 import java.util.Map;
 
-/**
- * Runs the weather service, or with the argument {@code migrate}, its migration, which exits when it is done. The
- * service never migrates when it starts.
- *
- * <p>
- * The service reads three variables: {@code PORT}, the port to listen on, {@code WEATHER_UNITS}, {@code metric} or
- * {@code imperial}, and {@code WEATHER_UPSTREAM}, the address of the Open-Meteo API. It reports the version of its
- * jar.
- */
 public final class Main {
+
+  private static final String STORE = "forecasts";
+  private static final String BROKER = "weather";
 
   private final Map<String, String> environment;
 
@@ -43,21 +49,34 @@ public final class Main {
   private void serve() {
     int port = Integer.parseInt(getVariable("PORT"));
     String version = String.valueOf(Main.class.getPackage().getImplementationVersion());
-    Units units = Units.fromVariable(getVariable("WEATHER_UNITS"));
+    UnitSystem units = UnitSystem.fromVariable(getVariable("WEATHER_UNITS"));
     String upstream = getVariable("WEATHER_UPSTREAM");
+    String stateSocket = getVariable("STATE_SOCKET");
+    String pubSubSocket = getVariable("PUBSUB_SOCKET");
 
     Vertx vertx = Vertx.vertx();
     Runtime.getRuntime().addShutdownHook(new Thread(() -> {
       vertx.close().await();
       System.out.println("Weather " + version + " stopped.");
     }));
-    Forecasts forecasts = new Forecasts(vertx.createHttpClient(), upstream, units);
-    vertx.deployVerticle(new WeatherServer(port, version, forecasts)).onSuccess(_ -> System.out.println("Weather "
-        + version + " listens on port " + port + ", with " + units + " units from " + upstream + "."))
-        .onFailure(failure -> {
-          System.err.println("Weather cannot listen on port " + port + ": " + failure.getMessage());
-          System.exit(1);
-        });
+    StateClient stateClient = StateClient.create(vertx, new StateClientOptions().setSocket(stateSocket));
+    PubSubClient pubSubClient = PubSubClient.create(vertx, new PubSubClientOptions().setSocket(pubSubSocket));
+    Future<StateStore> store = stateClient.connect(STORE, new ConnectOptions().setDriver(StoreDriver.MEMORY));
+    Future<PubSubBroker> broker = pubSubClient.connect(BROKER, new dev.cloudeko.pubsub.client.ConnectOptions()
+        .setDriver(BrokerDriver.MEMORY));
+    ForecastClient client = new ForecastClient(vertx.createHttpClient(), upstream, units, Clock.systemUTC());
+    Future<CompositeFuture> connections = Future.all(store, broker);
+    Future<String> deployment = connections.compose(_ -> vertx.deployVerticle(new WeatherServer(port, version,
+        new ForecastCache(client, store.result(), broker.result()), broker.result())));
+    try {
+      deployment.await();
+    } catch (Exception e) {
+      System.err.println("Weather cannot start: " + e.getMessage());
+      System.exit(1);
+    }
+    System.out.println("Weather " + version + " serves weather.v1.WeatherService on port " + port + ", with " + units
+        + " units from " + upstream + ", store '" + STORE + "' on " + stateSocket + " and broker '" + BROKER + "' on "
+        + pubSubSocket + ".");
   }
 
   private String getVariable(String name) {

@@ -1,0 +1,11 @@
+name: test
+version: 1.0.0
+labels:
+  os: [linux, windows]
+  arch: [x64, arm64]
+targets:
+  - {os: linux, arch: x64}
+  - {os: windows, arch: x64}
+environments:
+  dev: {mode: live, values: dev.vars.yaml}
+  production: {mode: immutable, values: production.vars.yaml}

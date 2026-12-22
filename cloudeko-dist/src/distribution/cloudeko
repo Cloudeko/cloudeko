@@ -1,0 +1,195 @@
+#!/bin/sh
+# Runs bin/cloudeko with the project, the data folder, the runtime folder, and the service sockets filled in. When no
+# supervisor runs for the data folder, it first starts cloudeko-supervisor, which starts cloudeko-kms and
+# cloudeko-artifacts, and prints on the standard error how long the three sockets took to open.
+#
+# When this folder has cloudeko.yaml, it is a bundle: the project is this folder and the data folder is its data/.
+# Otherwise the project is the folder of --project, or the current folder, and the data folder is its .cloudeko/.
+# The sockets are in the runtime folder, $XDG_RUNTIME_DIR/cloudeko/<ID>/, or /tmp/cloudeko-<UID>/<ID>/ when
+# XDG_RUNTIME_DIR is not set, where <ID> is the first 8 hex digits of the SHA-256 of the data folder's path.
+# The supervisor keeps running after the command, with its workloads, until ./cloudeko shutdown. When ./cloudeko dev
+# ends, by Ctrl+C or the end of its input, bin/cloudeko stops and removes every workload process, and the launcher then
+# stops the supervisor. The state, the data, and the downloads stay.
+#
+# When apply --bundle stages the binaries of the new bundle in bin.next, the launcher stops the supervisor with every
+# workload, moves bin.next to bin, starts the supervisor again, and runs the apply without --bundle. It also moves a
+# bin.next that is left to bin each time it starts the supervisor, never while a binary of bin runs.
+set -eu
+
+home="$(cd "$(dirname "$0")" && pwd -P)"
+wait_seconds=30
+
+fail() {
+  echo "$1" >&2
+  exit 1
+}
+
+project=""
+has_project=false
+bundle=""
+has_bundle=false
+is_help=false
+for argument in "$@"; do
+  case "$argument" in
+    -h|--help) is_help=true ;;
+    --data|--data=*|--runtime|--runtime=*|--supervisor-socket|--supervisor-socket=*|--artifacts-socket|--artifacts-socket=*|--kms-socket|--kms-socket=*|--distribution|--distribution=*)
+      fail "The launcher sets ${argument%%=*}. Run bin/cloudeko to set it yourself." ;;
+  esac
+done
+if [ "$#" -eq 0 ] || [ "$is_help" = true ]; then
+  exec "$home/bin/cloudeko" "$@"
+fi
+
+count=$#
+index=0
+while [ "$index" -lt "$count" ]; do
+  argument="$1"
+  shift
+  index=$((index + 1))
+  case "$argument" in
+    --project)
+      [ "$index" -lt "$count" ] || fail "--project has no folder."
+      project="$1"
+      has_project=true
+      shift
+      index=$((index + 1))
+      ;;
+    --project=*)
+      project="${argument#--project=}"
+      has_project=true
+      ;;
+    --bundle)
+      [ "$index" -lt "$count" ] || fail "--bundle has no folder."
+      bundle="$1"
+      has_bundle=true
+      shift
+      index=$((index + 1))
+      ;;
+    --bundle=*)
+      bundle="${argument#--bundle=}"
+      has_bundle=true
+      ;;
+    *) set -- "$@" "$argument" ;;
+  esac
+done
+
+if [ -f "$home/cloudeko.yaml" ]; then
+  [ "$has_project" = false ] || fail "$home is a bundle, which runs its own cloudeko.yaml, so --project is not allowed."
+  project="$home"
+  data="$home/data"
+else
+  [ "$has_project" = true ] || project="."
+  [ -d "$project" ] || fail "The project folder $project does not exist."
+  project="$(cd "$project" && pwd -P)"
+  [ -f "$project/cloudeko.yaml" ] || fail "$project has no cloudeko.yaml. Give the project with --project, or run cloudeko in its folder."
+  data="$project/.cloudeko"
+fi
+
+id="$(printf '%s' "$data" | sha256sum | cut -c 1-8)"
+if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+  runtime="$XDG_RUNTIME_DIR/cloudeko/$id"
+else
+  runtime="/tmp/cloudeko-$(id -u)/$id"
+fi
+pid_file="$data/supervisor.pid"
+supervisor_socket="$runtime/supervisor.sock"
+kms_socket="$runtime/kms.sock"
+artifacts_socket="$runtime/artifacts.sock"
+socket_limit=106
+
+is_running() {
+  [ -f "$pid_file" ] || return 1
+  pid="$(cat "$pid_file")"
+  ps -p "$pid" -o args= 2>/dev/null | grep -q "cloudeko-supervisor"
+}
+
+stop_supervisor() {
+  kill -TERM "$pid"
+  waited=0
+  while kill -0 "$pid" 2>/dev/null; do
+    [ "$waited" -lt 600 ] || fail "The supervisor $pid of $data did not stop within 60 s."
+    sleep 0.1
+    waited=$((waited + 1))
+  done
+  rm -f "$pid_file"
+}
+
+if [ "$*" = "shutdown" ]; then
+  if ! is_running; then
+    rm -f "$pid_file"
+    echo "No supervisor runs for $data."
+    exit 0
+  fi
+  stop_supervisor
+  echo "Stopped the supervisor of $data."
+  exit 0
+fi
+
+for socket in "$supervisor_socket" "$kms_socket" "$artifacts_socket"; do
+  length="$(printf '%s' "$socket" | wc -c | tr -d ' ')"
+  [ "$length" -le "$socket_limit" ] || fail "The socket path $socket is $length bytes long, and a Unix domain socket path can be at most $socket_limit bytes."
+done
+
+start_supervisor() {
+  for folder in "$home" "$runtime"; do
+    case "$folder" in *"'"*) fail "The folder $folder has a ' in its path, which services.yaml cannot contain." ;; esac
+  done
+  if [ -d "$home/bin.next" ]; then
+    rm -rf "$home/bin.old"
+    mv "$home/bin" "$home/bin.old"
+    mv "$home/bin.next" "$home/bin"
+    rm -rf "$home/bin.old"
+  fi
+  printf 'Starting the services of %s...' "$data" >&2
+  start="$(date +%s%N)"
+  mkdir -p "$data" "$runtime"
+  sed -e "s|'bin/|'$home/bin/|" -e "s|'runtime/|'$runtime/|" "$home/services.yaml" > "$data/services.yaml"
+  rm -f "$kms_socket" "$artifacts_socket"
+  setsid "$home/bin/cloudeko-supervisor" "$data/services.yaml" "$data/supervisor" "$supervisor_socket" \
+    < /dev/null > "$data/supervisor.log" 2>&1 &
+  echo "$!" > "$pid_file"
+  for socket in "$supervisor_socket" "$kms_socket" "$artifacts_socket"; do
+    waited=0
+    until [ -S "$socket" ]; do
+      is_running || fail "
+The supervisor exited before $socket opened. Its output is in $data/supervisor.log."
+      [ "$waited" -lt $((wait_seconds * 10)) ] || fail "
+$socket did not open within ${wait_seconds} s. The supervisor still runs: see $data/supervisor.log, and stop it with ./cloudeko shutdown."
+      sleep 0.1
+      waited=$((waited + 1))
+    done
+  done
+  tenths=$((($(date +%s%N) - start) / 100000000))
+  printf ' ready in %d.%ds\n' $((tenths / 10)) $((tenths % 10)) >&2
+}
+
+is_running || start_supervisor
+
+if [ "${1:-}" = "dev" ]; then
+  trap : INT TERM
+  status=0
+  "$home/bin/cloudeko" --project "$project" --data "$data" --runtime "$runtime" \
+    --supervisor-socket "$supervisor_socket" --artifacts-socket "$artifacts_socket" --kms-socket "$kms_socket" \
+    --distribution "$home" "$@" || status=$?
+  trap - INT TERM
+  if is_running; then
+    stop_supervisor
+    echo "Stopped every workload and the supervisor of $data."
+  fi
+  exit "$status"
+fi
+
+if [ "$has_bundle" = true ]; then
+  "$home/bin/cloudeko" --project "$project" --data "$data" --runtime "$runtime" \
+    --supervisor-socket "$supervisor_socket" --artifacts-socket "$artifacts_socket" --kms-socket "$kms_socket" \
+    --distribution "$home" "$@" \
+    --bundle "$bundle"
+  [ -d "$home/bin.next" ] || exit 0
+  ! is_running || stop_supervisor
+  echo "Stopped every workload and the supervisor of $data, to run the binaries of $bundle."
+  start_supervisor
+fi
+
+exec "$home/bin/cloudeko" --project "$project" --data "$data" --runtime "$runtime" \
+  --supervisor-socket "$supervisor_socket" --artifacts-socket "$artifacts_socket" --kms-socket "$kms_socket" \
+  --distribution "$home" "$@"
