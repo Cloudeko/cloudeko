@@ -15,32 +15,32 @@ Add the orchestrator, the reader of `cloudeko.yaml`, and the provider of each se
 <dependency>
   <groupId>dev.cloudeko</groupId>
   <artifactId>cloudeko-orchestrator</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 <dependency>
   <groupId>dev.cloudeko</groupId>
   <artifactId>cloudeko-yaml</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 <dependency>
   <groupId>dev.cloudeko</groupId>
   <artifactId>cloudeko-runtime-artifacts</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 <dependency>
   <groupId>dev.cloudeko</groupId>
   <artifactId>cloudeko-runtime-kms</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 <dependency>
   <groupId>dev.cloudeko</groupId>
   <artifactId>cloudeko-runtime-local</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 <dependency>
   <groupId>dev.cloudeko</groupId>
   <artifactId>cloudeko-runtime-supervisor</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 ```
 <!-- x-release-please-released-end -->
