@@ -74,8 +74,10 @@ class NativeBinaryIT {
     for (String file : List.of("dev.vars.yaml", "staging.vars.yaml", "production.vars.yaml")) {
       Files.copy(example.resolve(file), project.resolve(file));
     }
-    Files.writeString(project.resolve("cloudeko.yaml"), Files.readString(example.resolve("cloudeko.yaml")).replace(
-        "    strip: 1\n", "    strip: one\n"));
+    String original = Files.readString(example.resolve("cloudeko.yaml"));
+    String broken = original.replaceFirst("    strip: 1\n", "    strip: one\n");
+    assertThat(broken).isNotEqualTo(original);
+    Files.writeString(project.resolve("cloudeko.yaml"), broken);
     List<String> arguments = new ArrayList<>(List.of("validate"));
     arguments.addAll(options(project));
 
@@ -92,15 +94,18 @@ class NativeBinaryIT {
     for (String file : List.of("dev.vars.yaml", "staging.vars.yaml", "production.vars.yaml")) {
       Files.copy(example.resolve(file), project.resolve(file));
     }
-    Files.writeString(project.resolve("cloudeko.yaml"), Files.readString(example.resolve("cloudeko.yaml")).replace(
-        "    dir: ${builds.frontend.dir}\n", "    dir: ${builds.frontend.dir + 1}\n"));
+    String original = Files.readString(example.resolve("cloudeko.yaml"));
+    String broken = original.replace("    dir: ${builds.frontend.dir}/frontend/dist\n",
+        "    dir: ${builds.frontend.dir + 1}/frontend/dist\n");
+    assertThat(broken).isNotEqualTo(original);
+    Files.writeString(project.resolve("cloudeko.yaml"), broken);
     List<String> arguments = new ArrayList<>(List.of("validate"));
     arguments.addAll(options(project));
 
     int exitCode = exitCode(start(arguments));
 
     assertThat(exitCode).isEqualTo(1);
-    assertThat(output()).startsWith(project.resolve("cloudeko.yaml") + ":147:").contains("builds.frontend.dir + 1");
+    assertThat(output()).startsWith(project.resolve("cloudeko.yaml") + ":165:").contains("builds.frontend.dir + 1");
   }
 
   @Test

@@ -8,6 +8,7 @@ public final class Main {
   }
 
   public static void main(String[] arguments) {
+    System.setProperty("vertx.disableDnsResolver", "true");
     System.exit(new Cloudeko().run(arguments));
   }
 }

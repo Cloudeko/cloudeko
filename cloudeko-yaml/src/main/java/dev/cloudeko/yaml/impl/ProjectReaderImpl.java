@@ -9,6 +9,7 @@ import io.vertx.core.Future;
 import io.vertx.core.buffer.Buffer;
 import io.vertx.core.file.FileSystem;
 import io.vertx.core.json.DecodeException;
+import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,13 +26,13 @@ public final class ProjectReaderImpl implements ProjectReader {
 
   @Override
   public Future<Project> read(String folder) {
-    String file = folder + "/cloudeko.yaml";
+    String file = Path.of(folder, "cloudeko.yaml").toString();
     Future<ProjectParser> parser = fileSystem.readFile(file).compose(content -> parse(file, content)).compose(
         this::newParser);
     Future<Map<String, String>> files = parser.compose(this::parseEnvironments);
     Future<Map<String, Node>> values = files.compose(read -> readValues(folder, read));
     Future<Project> project = values.compose(read -> parseProject(parser.result(), files.result(), read));
-    Future<Boolean> hasLock = project.compose(_ -> fileSystem.exists(folder + "/" + LOCK));
+    Future<Boolean> hasLock = project.compose(_ -> fileSystem.exists(Path.of(folder, LOCK).toString()));
     Future<Void> lock = hasLock.compose(exists -> exists ? readLock(folder, project.result())
         : Future
             .succeededFuture());
@@ -39,7 +40,7 @@ public final class ProjectReaderImpl implements ProjectReader {
   }
 
   private Future<Void> readLock(String folder, Project project) {
-    String file = folder + "/" + LOCK;
+    String file = Path.of(folder, LOCK).toString();
     return fileSystem.readFile(file).compose(content -> putDigests(project, file, content));
   }
 
@@ -81,7 +82,7 @@ public final class ProjectReaderImpl implements ProjectReader {
   private Future<Map<String, Node>> readValues(String folder, Map<String, String> files) {
     List<String> environments = List.copyOf(files.keySet());
     List<Future<Node>> reads = environments.stream().map(environment -> {
-      String file = folder + "/" + files.get(environment);
+      String file = Path.of(folder, files.get(environment)).toString();
       return fileSystem.readFile(file).compose(content -> parse(file, content));
     }).toList();
     return Future.all(reads).map(_ -> {
