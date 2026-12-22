@@ -5,7 +5,7 @@
   <!-- The service of the weather example. It is not a module of the Cloudeko build and is never published. -->
   <groupId>dev.cloudeko.example</groupId>
   <artifactId>weather</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1-SNAPSHOT</version>
 
   <name>Weather</name>
   <description>A gRPC service that reports the current weather from Open-Meteo, keeps it in cloudeko-state and publishes it to cloudeko-pubsub, for running under Cloudeko.</description>
