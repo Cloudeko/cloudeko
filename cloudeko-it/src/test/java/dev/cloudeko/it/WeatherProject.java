@@ -37,7 +37,7 @@ final class WeatherProject extends Project {
   private final SelfReference<String> runtime = new SelfReference<>("runtime", ValueType.TEXT);
 
   WeatherProject() {
-    setName("weather").setVersion("1.0.0");
+    setName("weather").setVersion(System.getProperty("cloudeko.version"));
     addLabel("os", List.of("linux", "windows")).addLabel("arch", List.of("x64", "arm64"));
     addTarget(Map.of("os", "linux", "arch", "x64")).addTarget(Map.of("os", "linux", "arch", "arm64")).addTarget(Map.of(
         "os", "windows", "arch", "x64"));

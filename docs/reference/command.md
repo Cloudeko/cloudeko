@@ -257,9 +257,11 @@ cloudeko build --target <TARGET> --output <FOLDER> [--env <ENVIRONMENT>]
 
 Applies the builds and artifacts of the environment, then writes the bundle:
 
+<!-- x-release-please-start-version -->
 ```txt
-Built the bundle <PROJECT>/dist/weather-1.0.0-linux-x64.
+Built the bundle <PROJECT>/dist/weather-0.1.0-linux-x64.
 ```
+<!-- x-release-please-end -->
 
 The target is the target of this machine. For more information, refer to [Bundle](bundle.md).
 

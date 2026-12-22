@@ -19,9 +19,11 @@ cloudeko build --target linux-x64 --output dist
 
 The bundle of the weather example for `linux-x64` has these entries at its top:
 
+<!-- x-release-please-start-version -->
 ```sh
-ls weather-1.0.0-linux-x64
+ls weather-0.1.0-linux-x64
 ```
+<!-- x-release-please-end -->
 
 ```txt
 artifacts
@@ -57,10 +59,11 @@ A bundle holds the files of the target of the machine that ran `cloudeko build`.
 
 ## bundle.json
 
+<!-- x-release-please-start-version -->
 ```json
 {
   "application" : "weather",
-  "version" : "1.0.0",
+  "version" : "0.1.0",
   "target" : {
     "os" : "linux",
     "arch" : "x64"
@@ -72,6 +75,7 @@ A bundle holds the files of the target of the machine that ran `cloudeko build`.
   }
 }
 ```
+<!-- x-release-please-end -->
 
 The `files` of this example are three of the entries of the manifest of the weather example.
 

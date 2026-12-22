@@ -48,11 +48,13 @@ you work. This page runs the weather example of this repository, in `examples/we
 
    Then it prints each line that a workload writes, after the name of the workload:
 
+   <!-- x-release-please-start-version -->
    ```txt
    migrate-weather | Migrated the weather database: the example has no tables to change.
    frontend        | Frontend listens on port 8082, and serves the page from <PROJECT>/.cloudeko/cache/builds/bba4625a47a67ea42035fb36e64495bdcc5c278e5cbc81ade427f02cbb36ad41/frontend/dist/public.
-   weather         | Weather 1.0.0 serves weather.v1.WeatherService on port 8081, with imperial units from https://api.open-meteo.com, store 'forecasts' on <RUNTIME>/dev/state/state.sock and broker 'weather' on <RUNTIME>/dev/pubsub/pubsub.sock.
+   weather         | Weather 0.1.0 serves weather.v1.WeatherService on port 8081, with imperial units from https://api.open-meteo.com, store 'forecasts' on <RUNTIME>/dev/state/state.sock and broker 'weather' on <RUNTIME>/dev/pubsub/pubsub.sock.
    ```
+   <!-- x-release-please-end -->
 
 3. Change a value, such as `memory: 192m` in `dev.vars.yaml`. `cloudeko dev` reads the project again, and applies
    the change:

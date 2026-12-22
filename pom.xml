@@ -217,6 +217,7 @@
               <cloudeko.services.supervisor.version>${cloudeko-supervisor.version}</cloudeko.services.supervisor.version>
               <cloudeko.services.artifacts.version>${cloudeko-artifacts.version}</cloudeko.services.artifacts.version>
               <cloudeko.services.kms.version>${cloudeko-kms.version}</cloudeko.services.kms.version>
+              <cloudeko.version>${project.version}</cloudeko.version>
             </systemPropertyVariables>
           </configuration>
         </plugin>

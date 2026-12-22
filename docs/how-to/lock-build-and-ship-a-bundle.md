@@ -31,14 +31,15 @@ cloudeko build --target linux-x64 --output dist
 
 The command applies the builds and artifacts of `dev` first, so the bundle has their current files:
 
+<!-- x-release-please-start-version -->
 ```txt
 Planning dev...
 No changes.
 Applied 0 changes in 0.0s. The state is at serial 29.
-Built the bundle <PROJECT>/dist/weather-1.0.0-linux-x64.
+Built the bundle <PROJECT>/dist/weather-0.1.0-linux-x64.
 ```
 
-`dist/` now has the folder `weather-1.0.0-linux-x64/` and the archive `weather-1.0.0-linux-x64.tar.gz`. For the
+`dist/` now has the folder `weather-0.1.0-linux-x64/` and the archive `weather-0.1.0-linux-x64.tar.gz`. For the
 content of the bundle, refer to [Bundle](../reference/bundle.md).
 
 ## Run it on the server
@@ -46,11 +47,12 @@ content of the bundle, refer to [Bundle](../reference/bundle.md).
 1. Copy the archive to the server, and unpack it:
 
    ```sh
-   scp dist/weather-1.0.0-linux-x64.tar.gz server.example.com:
+   scp dist/weather-0.1.0-linux-x64.tar.gz server.example.com:
    ssh server.example.com
-   tar -xzf weather-1.0.0-linux-x64.tar.gz
-   cd weather-1.0.0-linux-x64
+   tar -xzf weather-0.1.0-linux-x64.tar.gz
+   cd weather-0.1.0-linux-x64
    ```
+<!-- x-release-please-end -->
 
    The bundle can be in a folder of any depth. Its data stays in `data/`, and the sockets of the services and of the
    workloads are in the runtime folder of `data/`, `$XDG_RUNTIME_DIR/cloudeko/<ID>/`, whose path is short enough for

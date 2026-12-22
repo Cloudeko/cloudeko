@@ -63,7 +63,7 @@ class WeatherExampleTest {
   @Test
   void readsTheApplication() {
     assertThat(project.getName()).isEqualTo("weather");
-    assertThat(project.getVersion()).isEqualTo("1.0.0");
+    assertThat(project.getVersion()).isEqualTo(System.getProperty("cloudeko.version"));
     assertThat(project.getTargets()).containsExactly(Map.of("os", "linux", "arch", "x64"), Map.of("os", "linux",
         "arch", "arm64"), Map.of("os", "windows", "arch", "x64"));
     assertThat(project.getEnvironments()).containsOnlyKeys("dev", "staging", "production");
