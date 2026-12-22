@@ -57,7 +57,7 @@ A bundle holds the files of the target of the machine that ran `cloudeko build`.
 
 ## bundle.json
 
-<!-- x-release-please-start-version -->
+<!-- x-release-please-released-start-version -->
 ```json
 {
   "application" : "weather",
@@ -73,7 +73,7 @@ A bundle holds the files of the target of the machine that ran `cloudeko build`.
   }
 }
 ```
-<!-- x-release-please-end -->
+<!-- x-release-please-released-end -->
 
 The `files` of this example are three of the entries of the manifest of the weather example.
 

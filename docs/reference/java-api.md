@@ -10,7 +10,7 @@ a repository and a server with the id `github`, and a token that can read packag
 
 Add the orchestrator, the reader of `cloudeko.yaml`, and the provider of each section:
 
-<!-- x-release-please-start-version -->
+<!-- x-release-please-released-start-version -->
 ```xml
 <dependency>
   <groupId>dev.cloudeko</groupId>
@@ -43,7 +43,7 @@ Add the orchestrator, the reader of `cloudeko.yaml`, and the provider of each se
   <version>0.1.0</version>
 </dependency>
 ```
-<!-- x-release-please-end -->
+<!-- x-release-please-released-end -->
 
 In a named module, require the orchestrator and the reader:
 
