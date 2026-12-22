@@ -12,13 +12,14 @@
     ".": {
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
-        "docs/how-to/lock-build-and-ship-a-bundle.md",
         "docs/how-to/run-a-project-with-cloudeko-dev.md",
         "docs/reference/bundle.md",
         "docs/reference/cloudeko-yaml.md",
-        "docs/reference/command.md",
         "docs/reference/java-api.md",
-        "examples/weather/cloudeko.yaml"
+        {
+          "type": "generic",
+          "path": "examples/weather/cloudeko.yaml"
+        }
       ]
     }
   },
