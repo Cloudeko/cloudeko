@@ -1,5 +1,7 @@
 package dev.cloudeko.it.server;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import io.vertx.core.Future;
 import io.vertx.core.Vertx;
 import io.vertx.core.buffer.Buffer;
@@ -36,12 +38,17 @@ final class JsonClient {
   }
 
   JsonObject awaitOperation(JsonResponse started) throws TimeoutException {
-    JsonObject operation = started.toJson();
+    JsonObject operation = operation(started);
     while (operation.getString("state").equals("OPERATION_STATE_RUNNING")) {
       vertx.timer(100).await(TIMEOUT);
-      operation = get("/v1/environments/dev/operations/" + operation.getString("id")).toJson();
+      operation = operation(get("/v1/environments/dev/operations/" + operation.getString("id")));
     }
     return operation;
+  }
+
+  private JsonObject operation(JsonResponse response) {
+    assertThat(response.statusCode()).as(response.body()).isEqualTo(200);
+    return response.toJson();
   }
 
   private JsonResponse send(HttpMethod method, String path, Buffer body) throws TimeoutException {
