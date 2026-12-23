@@ -65,7 +65,7 @@ class NativeBinaryIT {
     int exitCode = exitCode(start(arguments));
 
     assertThat(exitCode).isZero();
-    assertThat(output()).isEqualTo("cloudeko.yaml is valid for every target and environment.\n");
+    assertThat(output()).isEqualTo("cloudeko.yaml is valid for every target and environment." + System.lineSeparator());
   }
 
   @Test
@@ -85,7 +85,7 @@ class NativeBinaryIT {
 
     assertThat(exitCode).isEqualTo(1);
     assertThat(output()).isEqualTo(project.resolve("cloudeko.yaml")
-        + ":31:12: artifacts.java.strip must be an integer.\n");
+        + ":31:12: artifacts.java.strip must be an integer." + System.lineSeparator());
   }
 
   @Test
