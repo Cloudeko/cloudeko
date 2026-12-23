@@ -61,7 +61,7 @@ A bundle holds the files of the target of the machine that ran `cloudeko build`.
 ```json
 {
   "application" : "weather",
-  "version" : "0.1.2",
+  "version" : "0.1.3",
   "target" : {
     "os" : "linux",
     "arch" : "x64"

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/Cloudeko/cloudeko/compare/v0.1.2...v0.1.3) (2026-12-23)
+
+
+### Fixes
+
+* validate and update list start no services ([167b970](https://github.com/Cloudeko/cloudeko/commit/167b9702a19ecaa942d59cb0a56e2cb9f2561037))
+
 ## [0.1.2](https://github.com/Cloudeko/cloudeko/compare/v0.1.1...v0.1.2) (2026-12-23)
 
 
