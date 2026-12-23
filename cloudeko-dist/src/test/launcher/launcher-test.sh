@@ -61,10 +61,10 @@ data="$project/.cloudeko"
 runtime="$XDG_RUNTIME_DIR/cloudeko/$(runtime_id "$data")"
 long="$scratch/$(printf '%080d' 0)"
 
-output="$("$distribution/cloudeko" --project "$project" validate 2>&1)"
+output="$("$distribution/cloudeko" --project "$project" secret list --env dev 2>&1)"
 check "starts the supervisor when none runs" "$([ $? -eq 0 ] && [ -f "$data/supervisor.pid" ] && echo true || echo false)"
 first="$(cat "$data/supervisor.pid")"
-check "runs the command once the three sockets open" "$(contains "$output" "cloudeko.yaml is valid")"
+check "runs the command once the three sockets open" "$(contains "$output" "SECRET")"
 check "says that it starts the services and when they are ready" "$(echo "$output" | head -n 1 | grep -Eq "^Starting the services of $data\.\.\. ready in [0-9]+\.[0-9]s$" && echo true || echo false)"
 check "keeps the supervisor running after the command" "$(is_alive "$first")"
 check "has the supervisor start kms and artifacts" "$([ -S "$runtime/kms.sock" ] && [ -S "$runtime/artifacts.sock" ] && echo true || echo false)"
@@ -72,12 +72,12 @@ check "opens the sockets in \$XDG_RUNTIME_DIR/cloudeko/<ID>" "$([ -S "$runtime/s
 check "names the runtime folder by 8 hex digits of the data folder's path" "$(echo "$(runtime_id "$data")" | grep -Eq '^[0-9a-f]{8}$' && echo true || echo false)"
 check "keeps no socket in the data folder" "$([ -z "$(find "$data" -type s)" ] && echo true || echo false)"
 
-output="$("$distribution/cloudeko" --project "$project" validate 2>&1)"
+output="$("$distribution/cloudeko" --project "$project" secret list --env dev 2>&1)"
 check "reuses the running supervisor" "$([ "$(cat "$data/supervisor.pid")" = "$first" ] && echo true || echo false)"
 check "says nothing about the services it did not start" "$([ "$(contains "$output" "Starting the services")" = false ] && echo true || echo false)"
 
-output="$(cd "$project" && "$distribution/cloudeko" validate 2>&1)"
-check "takes the current folder as the project" "$([ "$(cat "$data/supervisor.pid")" = "$first" ] && echo "$(contains "$output" "is valid")" || echo false)"
+output="$(cd "$project" && "$distribution/cloudeko" secret list --env dev 2>&1)"
+check "takes the current folder as the project" "$([ "$(cat "$data/supervisor.pid")" = "$first" ] && echo "$(contains "$output" "SECRET")" || echo false)"
 
 output="$("$distribution/cloudeko" --project "$project" stop --env dev 2>&1)"
 check "passes stop with an environment to bin/cloudeko and keeps the supervisor" "$([ $? -eq 0 ] && [ "$(is_alive "$first")" = true ] && echo "$(contains "$output" "Stopped every workload of dev.")" || echo false)"
@@ -105,15 +105,21 @@ mkdir -p "$scratch/empty"
 output="$("$distribution/cloudeko" --project "$scratch/empty" validate 2>&1)"
 check "refuses a project without cloudeko.yaml" "$([ $? -eq 1 ] && echo "$(contains "$output" "$scratch/empty has no cloudeko.yaml.")" || echo false)"
 
+output="$("$distribution/cloudeko" --project "$project" validate 2>&1)"
+check "validates without starting the services" "$([ $? -eq 0 ] && [ ! -f "$data/supervisor.pid" ] && [ ! -e "$runtime/supervisor.sock" ] && [ "$(contains "$output" "Starting the services")" = false ] && echo "$(contains "$output" "cloudeko.yaml is valid")" || echo false)"
+
+output="$("$distribution/cloudeko" --project "$project" update list --env dev 2>&1)"
+check "lists the updates without starting the services" "$([ ! -f "$data/supervisor.pid" ] && [ ! -e "$runtime/supervisor.sock" ] && [ "$(contains "$output" "Starting the services")" = false ] && echo "$(contains "$output" "The project has no updates.")" || echo false)"
+
 output="$("$distribution/cloudeko" 2>&1)"
 check "prints the usage without starting anything" "$([ $? -eq 2 ] && [ ! -f "$data/supervisor.pid" ] && echo "$(contains "$output" "Usage: cloudeko")" || echo false)"
 
 copy_example "$long"
-output="$("$distribution/cloudeko" --project "$long" validate 2>&1)"
-check "runs a project whose data folder path is too long for a socket" "$([ $? -eq 0 ] && [ -S "$XDG_RUNTIME_DIR/cloudeko/$(runtime_id "$long/.cloudeko")/supervisor.sock" ] && echo "$(contains "$output" "cloudeko.yaml is valid")" || echo false)"
+output="$("$distribution/cloudeko" --project "$long" secret list --env dev 2>&1)"
+check "runs a project whose data folder path is too long for a socket" "$([ $? -eq 0 ] && [ -S "$XDG_RUNTIME_DIR/cloudeko/$(runtime_id "$long/.cloudeko")/supervisor.sock" ] && echo "$(contains "$output" "SECRET")" || echo false)"
 "$distribution/cloudeko" --project "$long" shutdown > /dev/null 2>&1
 
-output="$("$distribution/cloudeko" --project "$project" validate 2>&1)"
+output="$("$distribution/cloudeko" --project "$project" secret list --env dev 2>&1)"
 check "gives the same data folder the same runtime folder each time it starts" "$([ $? -eq 0 ] && [ -S "$runtime/supervisor.sock" ] && echo true || echo false)"
 check "gives each data folder its own runtime folder" "$([ "$(runtime_id "$long/.cloudeko")" != "$(runtime_id "$data")" ] && [ -d "$XDG_RUNTIME_DIR/cloudeko/$(runtime_id "$long/.cloudeko")" ] && [ -d "$runtime" ] && echo true || echo false)"
 "$distribution/cloudeko" --project "$project" shutdown > /dev/null 2>&1
@@ -121,20 +127,20 @@ check "gives each data folder its own runtime folder" "$([ "$(runtime_id "$long/
 plain="$scratch/plain"
 copy_example "$plain"
 plain_runtime="/tmp/cloudeko-$(id -u)/$(runtime_id "$plain/.cloudeko")"
-output="$(env -u XDG_RUNTIME_DIR "$distribution/cloudeko" --project "$plain" validate 2>&1)"
+output="$(env -u XDG_RUNTIME_DIR "$distribution/cloudeko" --project "$plain" secret list --env dev 2>&1)"
 check "opens the sockets in /tmp/cloudeko-<UID>/<ID> without \$XDG_RUNTIME_DIR" "$([ $? -eq 0 ] && [ -S "$plain_runtime/supervisor.sock" ] && [ -S "$plain_runtime/kms.sock" ] && echo true || echo false)"
 "$distribution/cloudeko" --project "$plain" shutdown > /dev/null 2>&1
 
 deep="$scratch/$(printf '%090d' 0)"
 deep_socket="$deep/cloudeko/$(runtime_id "$data")/supervisor.sock"
-output="$(XDG_RUNTIME_DIR="$deep" "$distribution/cloudeko" --project "$project" validate 2>&1)"
+output="$(XDG_RUNTIME_DIR="$deep" "$distribution/cloudeko" --project "$project" secret list --env dev 2>&1)"
 check "refuses a runtime folder whose socket path is too long" "$([ $? -eq 1 ] && [ ! -f "$data/supervisor.pid" ] && echo "$(contains "$output" "The socket path $deep_socket is $(printf '%s' "$deep_socket" | wc -c | tr -d ' ') bytes long, and a Unix domain socket path can be at most 106 bytes.")" || echo false)"
 
 cp -R "$distribution" "$scratch/bundle"
 cp -R "$distribution/bin" "$scratch/bundle/bin.next"
 echo staged > "$scratch/bundle/bin.next/staged.txt"
 copy_example "$scratch/bundle"
-output="$("$scratch/bundle/cloudeko" validate 2>&1)"
+output="$("$scratch/bundle/cloudeko" secret list --env dev 2>&1)"
 check "runs a bundle from its own data folder" "$([ $? -eq 0 ] && [ -f "$scratch/bundle/data/supervisor.pid" ] && echo true || echo false)"
 check "moves the staged binaries to bin before it starts the supervisor" "$([ -f "$scratch/bundle/bin/staged.txt" ] && [ ! -e "$scratch/bundle/bin.next" ] && [ ! -e "$scratch/bundle/bin.old" ] && echo true || echo false)"
 output="$("$scratch/bundle/cloudeko" --project "$project" validate 2>&1)"
@@ -143,7 +149,7 @@ check "refuses --project in a bundle" "$([ $? -eq 1 ] && echo "$(contains "$outp
 
 cp -R "$distribution" "$scratch/broken"
 printf '#!/bin/sh\nexec sleep 300\n' > "$scratch/broken/bin/cloudeko-kms"
-output="$("$scratch/broken/cloudeko" --project "$project" validate 2>&1)"
+output="$("$scratch/broken/cloudeko" --project "$project" secret list --env dev 2>&1)"
 check "names the socket that never opens" "$([ $? -eq 1 ] && echo "$(contains "$output" "$runtime/kms.sock did not open within 30 s.")" || echo false)"
 check "puts the failure on a line of its own" "$(echo "$output" | grep -q "^$runtime/kms.sock did not open" && echo true || echo false)"
 "$scratch/broken/cloudeko" --project "$project" shutdown > /dev/null 2>&1

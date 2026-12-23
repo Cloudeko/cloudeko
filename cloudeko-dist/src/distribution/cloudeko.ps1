@@ -1,6 +1,7 @@
 # Runs bin\cloudeko.exe with the project, the data folder, the runtime folder, and the service sockets filled in. When
 # no supervisor runs for the data folder, it first starts cloudeko-supervisor, which starts cloudeko-kms and
-# cloudeko-artifacts, and prints on the standard error how long the three sockets took to open.
+# cloudeko-artifacts, and prints on the standard error how long the three sockets took to open. validate and
+# update list read only the project, the state, and the update feed, so they start no services.
 #
 # When this folder has cloudeko.yaml, it is a bundle: the project is this folder and the data folder is its data\.
 # Otherwise the project is the folder of --project, or the current folder, and the data folder is its .cloudeko\.
@@ -153,7 +154,8 @@ function Start-Supervisor {
   [Console]::Error.WriteLine(" ready in $($watch.Elapsed.TotalSeconds.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture))s")
 }
 
-if ($null -eq (Get-Supervisor)) { Start-Supervisor }
+$isReadOnly = $rest.Count -gt 0 -and ($rest[0] -eq 'validate' -or ($rest[0] -eq 'update' -and $rest.Count -gt 1 -and $rest[1] -eq 'list'))
+if (-not $isReadOnly -and $null -eq (Get-Supervisor)) { Start-Supervisor }
 
 if ($rest.Count -gt 0 -and $rest[0] -eq 'dev') {
   $status = 1

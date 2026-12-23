@@ -31,7 +31,8 @@ bundle has its own runtime folder, and the same one each time. It holds the sock
 the downloads, the build cache and `supervisor.pid` stay in the data folder.
 
 When no supervisor runs for the data folder, the launcher starts `cloudeko-supervisor`, which starts `cloudeko-kms` and
-`cloudeko-artifacts`. It prints on the standard error stream:
+`cloudeko-artifacts`. `validate` and `update list` read only the project, the state and the update feed, so they start
+no services. The launcher prints on the standard error stream:
 
 ```txt
 Starting the services of <PROJECT>/.cloudeko... ready in 0.1s

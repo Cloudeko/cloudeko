@@ -1,7 +1,8 @@
 #!/bin/sh
 # Runs bin/cloudeko with the project, the data folder, the runtime folder, and the service sockets filled in. When no
 # supervisor runs for the data folder, it first starts cloudeko-supervisor, which starts cloudeko-kms and
-# cloudeko-artifacts, and prints on the standard error how long the three sockets took to open.
+# cloudeko-artifacts, and prints on the standard error how long the three sockets took to open. validate and
+# update list read only the project, the state, and the update feed, so they start no services.
 #
 # When this folder has cloudeko.yaml, it is a bundle: the project is this folder and the data folder is its data/.
 # Otherwise the project is the folder of --project, or the current folder, and the data folder is its .cloudeko/.
@@ -163,7 +164,10 @@ $socket did not open within ${wait_seconds} s. The supervisor still runs: see $d
   printf ' ready in %d.%ds\n' $((tenths / 10)) $((tenths % 10)) >&2
 }
 
-is_running || start_supervisor
+case "${1:-} ${2:-}" in
+  "validate "* | "update list") ;;
+  *) is_running || start_supervisor ;;
+esac
 
 if [ "${1:-}" = "dev" ]; then
   trap : INT TERM
