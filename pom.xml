@@ -11,7 +11,7 @@
 
   <groupId>dev.cloudeko</groupId>
   <artifactId>cloudeko-project</artifactId>
-  <version>0.1.2-SNAPSHOT</version>
+  <version>0.1.2</version>
   <packaging>pom</packaging>
 
   <name>Cloudeko</name>
