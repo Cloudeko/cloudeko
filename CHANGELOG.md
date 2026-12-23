@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/Cloudeko/cloudeko/compare/v0.1.1...v0.1.2) (2026-12-23)
+
+
+### Tests
+
+* the native tests expect the line separator of the os ([ad6e12a](https://github.com/Cloudeko/cloudeko/commit/ad6e12a70c0869159abde0b2d031d469e74ccbf8))
+
 ## [0.1.1](https://github.com/Cloudeko/cloudeko/compare/v0.1.0...v0.1.1) (2026-12-22)
 
 
