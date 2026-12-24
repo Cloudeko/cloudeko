@@ -52,7 +52,7 @@ you work. This page runs the weather example of this repository, in `examples/we
    ```txt
    migrate-weather | Migrated the weather database: the example has no tables to change.
    frontend        | Frontend listens on port 8082, and serves the page from <PROJECT>/.cloudeko/cache/builds/bba4625a47a67ea42035fb36e64495bdcc5c278e5cbc81ade427f02cbb36ad41/frontend/dist/public.
-   weather         | Weather 0.1.4 serves weather.v1.WeatherService on port 8081, with imperial units from https://api.open-meteo.com, store 'forecasts' on <RUNTIME>/dev/state/state.sock and broker 'weather' on <RUNTIME>/dev/pubsub/pubsub.sock.
+   weather         | Weather 0.1.5 serves weather.v1.WeatherService on port 8081, with imperial units from https://api.open-meteo.com, store 'forecasts' on <RUNTIME>/dev/state/state.sock and broker 'weather' on <RUNTIME>/dev/pubsub/pubsub.sock.
    ```
    <!-- x-release-please-released-end -->
 
