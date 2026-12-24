@@ -6,7 +6,6 @@ import io.vertx.core.Vertx;
 import io.vertx.core.VertxException;
 import io.vertx.core.buffer.Buffer;
 import io.vertx.core.http.HttpClient;
-import io.vertx.core.http.HttpClientRequest;
 import io.vertx.core.http.HttpClientResponse;
 import io.vertx.core.http.RequestOptions;
 import java.io.IOException;
@@ -28,10 +27,10 @@ public final class DownloadImpl implements Download {
       return Future.failedFuture(new IOException(url + " is not a URL.", e));
     }
     return client.request(options)
-        .compose(HttpClientRequest::send)
+        .compose(request -> request.send().map(response -> body(url, response)))
         .recover(failure -> Future.failedFuture(new IOException(url + " cannot be downloaded: " + failure
             .getMessage(), failure)))
-        .compose(response -> body(url, response));
+        .compose(body -> body);
   }
 
   private Future<Buffer> body(String url, HttpClientResponse response) {

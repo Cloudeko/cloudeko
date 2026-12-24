@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @ExtendWith(VertxExtension.class)
@@ -27,11 +28,13 @@ class DownloadTest {
   private final Buffer large = Buffer.buffer(new byte[3 * 1024 * 1024]);
   private HttpServer server;
   private Download download;
+  private Download slowDownload;
 
   @BeforeEach
   void startServer(Vertx vertx) throws TimeoutException {
     server = vertx.createHttpServer().requestHandler(this::respond).listen(0).await(TIMEOUT);
     download = Download.create(vertx);
+    slowDownload = Download.create(new SlowCaller(vertx, vertx).as(Vertx.class));
   }
 
   private String url(String path) {
@@ -102,6 +105,22 @@ class DownloadTest {
   @Test
   void followsOneRedirectAfterAnother() throws TimeoutException {
     assertThat(download.get(url("/twice")).await(TIMEOUT).toString()).isEqualTo("the weather jar");
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @CsvSource(delimiter = '|', textBlock = """
+      /weather.jar | the weather jar
+      /created     | created
+      /moved/302   | the weather jar
+      /twice       | the weather jar
+      """)
+  void givesTheBodyToACallerThatIsSlowerThanTheServer(String path, String body) throws TimeoutException {
+    assertThat(slowDownload.get(url(path)).await(TIMEOUT).toString()).isEqualTo(body);
+  }
+
+  @Test
+  void givesALargeBodyWholeToACallerThatIsSlowerThanTheServer() throws TimeoutException {
+    assertThat(slowDownload.get(url("/large.bin")).await(TIMEOUT).length()).isEqualTo(large.length());
   }
 
   @Test
