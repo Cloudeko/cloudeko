@@ -12,7 +12,7 @@ import dev.cloudeko.supervisor.api.v1.ListProcessesRequest;
 import dev.cloudeko.supervisor.api.v1.Process;
 import io.vertx.core.Future;
 import io.vertx.core.Vertx;
-import io.vertx.core.http.HttpClientRequest;
+import io.vertx.core.http.HttpClient;
 import io.vertx.core.http.HttpMethod;
 import io.vertx.core.http.RequestOptions;
 import io.vertx.core.json.JsonArray;
@@ -42,6 +42,13 @@ class ServeCommandTest {
 
   private static final Duration TIMEOUT = Duration.ofSeconds(60);
 
+  private HttpClient client;
+
+  @BeforeEach
+  void createClient(Vertx vertx) {
+    client = vertx.createHttpClient();
+  }
+
   @BeforeEach
   void startFeed(Vertx vertx, ProjectFolder project) throws GeneralSecurityException, TimeoutException {
     new TestFeedServer(vertx).start().addVersion("2", "Hourly forecasts", TestFeedServer.TARGET).addVersion("1", null,
@@ -53,28 +60,26 @@ class ServeCommandTest {
     Files.createDirectories(project.getRuntimeFolder());
   }
 
-  private Future<JsonObject> getUpdates(Vertx vertx, Path socket) {
-    return get(vertx, socket, "/v1/environments/dev/updates").map(response -> new JsonObject(response.getString(
+  private Future<JsonObject> getUpdates(Path socket) {
+    return get(socket, "/v1/environments/dev/updates").map(response -> new JsonObject(response.getString(
         "body")));
   }
 
-  private Future<JsonObject> get(Vertx vertx, Path socket, String path) {
-    return vertx.createHttpClient()
-        .request(new RequestOptions().setServer(SocketAddress.domainSocketAddress(socket.toString())).setMethod(
-            HttpMethod.GET).setHost("localhost").setURI(path).putHeader("content-type", "application/json"))
-        .compose(HttpClientRequest::send)
-        .compose(response -> response.body().map(body -> new JsonObject().put("status", response.statusCode()).put(
-            "body", body.toString())));
+  private Future<JsonObject> get(Path socket, String path) {
+    return client.request(new RequestOptions().setServer(SocketAddress.domainSocketAddress(socket.toString())).setMethod(
+        HttpMethod.GET).setHost("localhost").setURI(path).putHeader("content-type", "application/json"))
+        .compose(request -> request.send().compose(response -> response.body().map(body -> new JsonObject().put(
+            "status", response.statusCode()).put("body", body.toString()))));
   }
 
-  private List<String> serveVersions(Vertx vertx, Console console, ProjectFolder project, ServiceDeployment services)
+  private List<String> serveVersions(Console console, ProjectFolder project, ServiceDeployment services)
       throws IOException, InterruptedException, ExecutionException, TimeoutException {
     Path socket = project.getRuntimeFolder().resolve("cloudeko.sock");
     Files.createDirectories(project.getRuntimeFolder());
     FutureTask<Integer> serve = new FutureTask<>(() -> console.cloudeko(project, services, "serve", "--foreground"));
     Thread thread = Thread.ofPlatform().daemon().start(serve);
     console.awaitOutput("The orchestrator of every environment serves on " + socket + ".", TIMEOUT);
-    JsonObject updates = getUpdates(vertx, socket).await(TIMEOUT);
+    JsonObject updates = getUpdates(socket).await(TIMEOUT);
     thread.interrupt();
     serve.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
     return updates.getJsonArray("packages").stream().map(JsonObject.class::cast).flatMap(listed -> listed
@@ -90,11 +95,11 @@ class ServeCommandTest {
   }
 
   @Test
-  void servesTheVersionsThatUpdateListPrintsWhenNoneIsInstalled(Vertx vertx, Console console, ProjectFolder project,
+  void servesTheVersionsThatUpdateListPrintsWhenNoneIsInstalled(Console console, ProjectFolder project,
       ServiceDeployment services) throws IOException, InterruptedException, ExecutionException, TimeoutException {
     List<String> printed = listVersions(console, project, services);
 
-    List<String> served = serveVersions(vertx, console, project, services);
+    List<String> served = serveVersions(console, project, services);
 
     assertThat(printed).containsExactly("app 2", "app 1");
     assertThat(served).isEqualTo(printed);
@@ -105,20 +110,20 @@ class ServeCommandTest {
       1 | app 2
       2 |
       """)
-  void servesTheVersionsThatUpdateListPrintsOnceOneIsInstalled(String installed, String newer, Vertx vertx,
-      Console console, ProjectFolder project, ServiceDeployment services) throws IOException, InterruptedException,
+  void servesTheVersionsThatUpdateListPrintsOnceOneIsInstalled(String installed, String newer, Console console,
+      ProjectFolder project, ServiceDeployment services) throws IOException, InterruptedException,
       ExecutionException, TimeoutException {
     console.succeed(project, services, "update", "install", "app", installed, "--env", "dev");
     List<String> printed = listVersions(console, project, services);
 
-    List<String> served = serveVersions(vertx, console, project, services);
+    List<String> served = serveVersions(console, project, services);
 
     assertThat(printed).isEqualTo(newer == null ? List.of() : List.of(newer));
     assertThat(served).isEqualTo(printed);
   }
 
   @Test
-  void servesTheUpdatesOfTheEnvironmentOnItsSocketUntilItIsStopped(Vertx vertx, Console console,
+  void servesTheUpdatesOfTheEnvironmentOnItsSocketUntilItIsStopped(Console console,
       ProjectFolder project, ServiceDeployment services) throws IOException, InterruptedException,
       ExecutionException, TimeoutException {
     Path socket = project.getRuntimeFolder().resolve("cloudeko.sock");
@@ -127,7 +132,7 @@ class ServeCommandTest {
     Thread thread = Thread.ofPlatform().daemon().start(serve);
     console.awaitOutput("The orchestrator of every environment serves on " + socket + ".", TIMEOUT);
 
-    JsonObject updates = getUpdates(vertx, socket).await(TIMEOUT);
+    JsonObject updates = getUpdates(socket).await(TIMEOUT);
     thread.interrupt();
     serve.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
 
@@ -136,7 +141,7 @@ class ServeCommandTest {
     assertThat(listed.getString("name")).isEqualTo("app");
     assertThat(listed.getJsonArray("versions").stream().map(version -> ((JsonObject) version).getString("version")))
         .containsExactly("2", "1");
-    assertThatThrownBy(() -> getUpdates(vertx, socket).await(TIMEOUT)).isNotInstanceOf(TimeoutException.class);
+    assertThatThrownBy(() -> getUpdates(socket).await(TIMEOUT)).isNotInstanceOf(TimeoutException.class);
   }
 
   @Test
@@ -177,7 +182,7 @@ class ServeCommandTest {
   }
 
   @Test
-  void servesEveryEnvironmentOnOneSocket(Vertx vertx, Console console, ProjectFolder project,
+  void servesEveryEnvironmentOnOneSocket(Console console, ProjectFolder project,
       ServiceDeployment services) throws IOException, InterruptedException, ExecutionException, TimeoutException {
     project.edit("cloudeko.yaml", "  dev: {mode: live, values: dev.vars.yaml}\n", "  dev: {mode: live, values: "
         + "dev.vars.yaml}\n  staging: {mode: live, values: dev.vars.yaml}\n");
@@ -188,8 +193,8 @@ class ServeCommandTest {
     Thread thread = Thread.ofPlatform().daemon().start(serve);
     console.awaitOutput("The orchestrator of every environment serves on " + socket + ".", TIMEOUT);
 
-    JsonObject dev = get(vertx, socket, "/v1/environments/dev/updates").await(TIMEOUT);
-    JsonObject staging = get(vertx, socket, "/v1/environments/staging/updates").await(TIMEOUT);
+    JsonObject dev = get(socket, "/v1/environments/dev/updates").await(TIMEOUT);
+    JsonObject staging = get(socket, "/v1/environments/staging/updates").await(TIMEOUT);
     thread.interrupt();
     serve.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
 
@@ -200,7 +205,7 @@ class ServeCommandTest {
   }
 
   @Test
-  void answersNotFoundForAnEnvironmentItDoesNotHave(Vertx vertx, Console console, ProjectFolder project,
+  void answersNotFoundForAnEnvironmentItDoesNotHave(Console console, ProjectFolder project,
       ServiceDeployment services) throws IOException, InterruptedException, ExecutionException, TimeoutException {
     Path socket = project.getRuntimeFolder().resolve("cloudeko.sock");
     Files.createDirectories(project.getRuntimeFolder());
@@ -208,7 +213,7 @@ class ServeCommandTest {
     Thread thread = Thread.ofPlatform().daemon().start(serve);
     console.awaitOutput("The orchestrator of every environment serves on " + socket + ".", TIMEOUT);
 
-    JsonObject response = get(vertx, socket, "/v1/environments/production/updates").await(TIMEOUT);
+    JsonObject response = get(socket, "/v1/environments/production/updates").await(TIMEOUT);
     thread.interrupt();
     serve.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
 
@@ -217,7 +222,7 @@ class ServeCommandTest {
   }
 
   @Test
-  void servesWithADataFolderWhosePathIsTooLongForASocket(Vertx vertx, Console console, ProjectFolder project,
+  void servesWithADataFolderWhosePathIsTooLongForASocket(Console console, ProjectFolder project,
       ServiceDeployment services, @TempDir Path folder) throws IOException, InterruptedException, ExecutionException,
       TimeoutException {
     Path data = folder.resolve("d".repeat(120));
@@ -228,7 +233,7 @@ class ServeCommandTest {
     Thread thread = Thread.ofPlatform().daemon().start(serve);
     console.awaitOutput("The orchestrator of every environment serves on " + socket + ".", TIMEOUT);
 
-    JsonObject updates = getUpdates(vertx, socket).await(TIMEOUT);
+    JsonObject updates = getUpdates(socket).await(TIMEOUT);
     thread.interrupt();
     serve.get(TIMEOUT.toSeconds(), TimeUnit.SECONDS);
 

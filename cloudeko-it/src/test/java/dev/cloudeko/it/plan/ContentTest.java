@@ -12,6 +12,8 @@ import dev.cloudeko.plan.ChangeAction;
 import dev.cloudeko.plan.Plan;
 import dev.cloudeko.plan.ResourceChange;
 import io.vertx.core.Vertx;
+import io.vertx.core.http.HttpClient;
+import io.vertx.core.http.HttpClientResponse;
 import io.vertx.core.http.RequestOptions;
 import io.vertx.junit5.VertxExtension;
 import java.io.IOException;
@@ -92,7 +94,13 @@ class ContentTest {
       """;
 
   private String url;
+  private HttpClient client;
   private String values;
+
+  @BeforeEach
+  void createClient(Vertx vertx) {
+    client = vertx.createHttpClient();
+  }
 
   @BeforeEach
   void writeProject(ProjectFolder project) throws IOException {
@@ -118,13 +126,13 @@ class ContentTest {
     return dev.workload("web").status().await(TIMEOUT).getPid();
   }
 
-  private String get(Vertx vertx) throws TimeoutException {
-    return vertx.createHttpClient().request(new RequestOptions().setAbsoluteURI(url)).compose(request -> request
-        .send()).compose(response -> response.body()).await(TIMEOUT).toString();
+  private String get() throws TimeoutException {
+    return client.request(new RequestOptions().setAbsoluteURI(url)).compose(request -> request.send().compose(
+        HttpClientResponse::body)).await(TIMEOUT).toString();
   }
 
   @Test
-  void rerunsTheMigrationThenReplacesTheServiceWhenTheJarHasNewContent(Vertx vertx, ProjectFolder project,
+  void rerunsTheMigrationThenReplacesTheServiceWhenTheJarHasNewContent(ProjectFolder project,
       OrchestratorDeployer orchestrators, ServiceDeployment services) throws TimeoutException {
     long before = applyThenUndeploy(project, orchestrators, services);
     project.file("build/VERSION", "2.0\n");
@@ -146,7 +154,7 @@ class ContentTest {
         "workloads.migrate", "workloads.web");
     assertThat(project.getFolder().resolve("migrations.txt")).hasContent("1.0\n2.0");
     assertThat(pid(dev)).isNotEqualTo(before);
-    assertThat(get(vertx)).isEqualTo("2.0 greeting=hello");
+    assertThat(get()).isEqualTo("2.0 greeting=hello");
     assertThat(dev.plan().update().await(TIMEOUT).getChanges()).isEmpty();
   }
 
@@ -170,7 +178,7 @@ class ContentTest {
   }
 
   @Test
-  void replacesWhatReadsAVariableWhoseValueChanged(Vertx vertx, ProjectFolder project,
+  void replacesWhatReadsAVariableWhoseValueChanged(ProjectFolder project,
       OrchestratorDeployer orchestrators, ServiceDeployment services) throws TimeoutException {
     long before = applyThenUndeploy(project, orchestrators, services);
     project.file("dev.vars.yaml", values + "greeting: hi\n");
@@ -182,7 +190,7 @@ class ContentTest {
     assertThat(plan.getChanges()).extracting(change -> change.getAddress().toString(), ResourceChange::getReasons)
         .containsExactly(tuple("workloads.web", List.of("env")));
     assertThat(pid(dev)).isNotEqualTo(before);
-    assertThat(get(vertx)).isEqualTo("1.0 greeting=hi");
+    assertThat(get()).isEqualTo("1.0 greeting=hi");
   }
 
   @Test

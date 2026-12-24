@@ -19,6 +19,8 @@ import dev.cloudeko.supervisor.api.v1.ListProcessesRequest;
 import dev.cloudeko.supervisor.api.v1.Process;
 import io.vertx.core.Vertx;
 import io.vertx.core.buffer.Buffer;
+import io.vertx.core.http.HttpClient;
+import io.vertx.core.http.HttpClientResponse;
 import io.vertx.core.http.RequestOptions;
 import io.vertx.junit5.VertxExtension;
 import java.io.IOException;
@@ -41,6 +43,7 @@ class ApplicationTest {
   private static final Duration TIMEOUT = Duration.ofSeconds(60);
 
   private String url;
+  private HttpClient client;
 
   private List<Process> processes(ServiceDeployment services) throws TimeoutException {
     return services.getSupervisor().listProcesses(ListProcessesRequest.getDefaultInstance()).await(TIMEOUT)
@@ -65,7 +68,7 @@ class ApplicationTest {
   }
 
   @Test
-  void appliesEveryResourceAgainstTheServices(Vertx vertx, ProjectFolder project, OrchestratorDeployer orchestrators,
+  void appliesEveryResourceAgainstTheServices(ProjectFolder project, OrchestratorDeployer orchestrators,
       ServiceDeployment services)
       throws TimeoutException, IOException {
     Environment dev = orchestrators.deploy(project, services).environment("dev");
@@ -77,7 +80,7 @@ class ApplicationTest {
     assertThat(plan.getChanges()).extracting(change -> change.getAddress().toString()).containsExactlyInAnyOrder(
         "artifacts.app", "builds.version", "secrets.token", "workloads.migrate", "workloads.web", "workloads.client");
     assertThat(dev.workload("web").status().await(TIMEOUT).getState()).isEqualTo(WorkloadState.RUNNING);
-    assertThat(get(vertx, url)).isEqualTo("hello s3cret 1.0");
+    assertThat(get()).isEqualTo("hello s3cret 1.0");
     assertThat(project.getDataFolder().resolve("environments/dev/workloads/migrate/migrated.txt")).hasContent("migrated");
     assertThat(project.getDataFolder().resolve("environments/dev/workloads/client/url.txt")).hasContent(url);
     assertThat(processes(services)).extracting(Process::getId).containsExactlyInAnyOrder("hello/dev/migrate", "hello/dev/web",
@@ -109,7 +112,7 @@ class ApplicationTest {
   }
 
   @Test
-  void replacesTheWorkloadWhenItsBuildChanged(Vertx vertx, ProjectFolder project, OrchestratorDeployer orchestrators,
+  void replacesTheWorkloadWhenItsBuildChanged(ProjectFolder project, OrchestratorDeployer orchestrators,
       ServiceDeployment services)
       throws TimeoutException, IOException {
     Environment dev = orchestrators.deploy(project, services).environment("dev");
@@ -126,7 +129,7 @@ class ApplicationTest {
     assertThat(plan.getChanges()).extracting(change -> change.getAddress().toString(), ResourceChange::getAction)
         .containsExactly(tuple("builds.version", ChangeAction.UPDATE), tuple("workloads.web", ChangeAction.REPLACE));
     assertThat(dev.workload("web").status().await(TIMEOUT).getPid()).isNotEqualTo(pid);
-    assertThat(get(vertx, url)).isEqualTo("hello s3cret 2.0");
+    assertThat(get()).isEqualTo("hello s3cret 2.0");
     assertThat(project.getDataFolder().resolve("environments/dev/workloads/client/url.txt")).hasContent(url);
   }
 
@@ -191,6 +194,11 @@ class ApplicationTest {
   }
 
   @BeforeEach
+  void createClient(Vertx vertx) {
+    client = vertx.createHttpClient();
+  }
+
+  @BeforeEach
   void writeProject(ProjectFolder project) throws IOException {
     try (ServerSocket socket = new ServerSocket(0)) {
       url = "http://127.0.0.1:" + socket.getLocalPort();
@@ -198,8 +206,8 @@ class ApplicationTest {
     }
   }
 
-  private String get(Vertx vertx, String url) throws TimeoutException {
-    return vertx.createHttpClient().request(new RequestOptions().setAbsoluteURI(url)).compose(request -> request
-        .send()).compose(response -> response.body()).await(TIMEOUT).toString();
+  private String get() throws TimeoutException {
+    return client.request(new RequestOptions().setAbsoluteURI(url)).compose(request -> request.send().compose(
+        HttpClientResponse::body)).await(TIMEOUT).toString();
   }
 }

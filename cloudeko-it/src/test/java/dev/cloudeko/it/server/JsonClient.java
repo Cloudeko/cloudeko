@@ -57,7 +57,7 @@ final class JsonClient {
         .setMethod(method)
         .setURI(path)
         .putHeader(HttpHeaders.CONTENT_TYPE, "application/json");
-    return client.request(options).compose(request -> request.send(body)).compose(this::read).await(TIMEOUT);
+    return client.request(options).compose(request -> request.send(body).compose(this::read)).await(TIMEOUT);
   }
 
   private Future<JsonResponse> read(HttpClientResponse response) {

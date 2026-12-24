@@ -10,6 +10,8 @@ import dev.cloudeko.orchestrator.Application;
 import dev.cloudeko.orchestrator.Environment;
 import dev.cloudeko.server.OrchestratorServer;
 import io.vertx.core.Vertx;
+import io.vertx.core.http.HttpClient;
+import io.vertx.core.http.HttpClientResponse;
 import io.vertx.core.http.RequestOptions;
 import io.vertx.core.json.JsonObject;
 import io.vertx.junit5.VertxExtension;
@@ -29,7 +31,7 @@ class UpdateServerTest {
 
   private static final Duration TIMEOUT = Duration.ofSeconds(60);
 
-  private Vertx vertx;
+  private HttpClient httpClient;
   private UpdateProject project;
   private Environment dev;
   private String target;
@@ -38,7 +40,7 @@ class UpdateServerTest {
   @BeforeEach
   void serve(Vertx vertx, ProjectFolder folder, OrchestratorDeployer orchestrators, ServiceDeployment services)
       throws GeneralSecurityException, IOException, TimeoutException {
-    this.vertx = vertx;
+    httpClient = vertx.createHttpClient();
     project = new UpdateProject(vertx, folder);
     Application application = orchestrators.deploy(folder, services);
     dev = application.environment("dev");
@@ -55,8 +57,8 @@ class UpdateServerTest {
   }
 
   private String get() throws TimeoutException {
-    return vertx.createHttpClient().request(new RequestOptions().setAbsoluteURI(project.getUrl())).compose(
-        request -> request.send()).compose(response -> response.body()).await(TIMEOUT).toString();
+    return httpClient.request(new RequestOptions().setAbsoluteURI(project.getUrl())).compose(request -> request.send()
+        .compose(HttpClientResponse::body)).await(TIMEOUT).toString();
   }
 
   @Test

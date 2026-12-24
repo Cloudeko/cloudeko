@@ -13,6 +13,8 @@ import dev.cloudeko.runtime.workload.WorkloadStatus;
 import dev.cloudeko.supervisor.api.v1.StopProcessRequest;
 import io.vertx.core.Vertx;
 import io.vertx.core.buffer.Buffer;
+import io.vertx.core.http.HttpClient;
+import io.vertx.core.http.HttpClientResponse;
 import io.vertx.core.http.RequestOptions;
 import io.vertx.junit5.VertxExtension;
 import java.io.IOException;
@@ -32,6 +34,12 @@ class SupervisedWorkloadTest {
   private static final Duration TIMEOUT = Duration.ofSeconds(60);
 
   private String url;
+  private HttpClient client;
+
+  @BeforeEach
+  void createClient(Vertx vertx) {
+    client = vertx.createHttpClient();
+  }
 
   @BeforeEach
   void writeProject(ProjectFolder project) throws IOException {
@@ -41,9 +49,9 @@ class SupervisedWorkloadTest {
     }
   }
 
-  private String get(Vertx vertx) throws TimeoutException {
-    return vertx.createHttpClient().request(new RequestOptions().setAbsoluteURI(url)).compose(request -> request
-        .send()).compose(response -> response.body()).await(TIMEOUT).toString();
+  private String get() throws TimeoutException {
+    return client.request(new RequestOptions().setAbsoluteURI(url)).compose(request -> request.send().compose(
+        HttpClientResponse::body)).await(TIMEOUT).toString();
   }
 
   @Test
@@ -89,7 +97,7 @@ class SupervisedWorkloadTest {
     String body = null;
     while (body == null) {
       try {
-        body = get(vertx);
+        body = get();
       } catch (Exception failure) {
         vertx.timer(100).await(TIMEOUT);
       }
