@@ -53,7 +53,7 @@
     <snakeyaml-engine.version>3.2</snakeyaml-engine.version>
     <aesh.version>3.19.3</aesh.version>
     <cloudeko-supervisor.version>0.2.0</cloudeko-supervisor.version>
-    <cloudeko-artifacts.version>0.2.0</cloudeko-artifacts.version>
+    <cloudeko-artifacts.version>0.2.2</cloudeko-artifacts.version>
     <cloudeko-kms.version>0.1.1</cloudeko-kms.version>
     <!-- The services that the tests run: java, in the JVM of the tests, or native, the released binaries. -->
     <cloudeko.services>java</cloudeko.services>
