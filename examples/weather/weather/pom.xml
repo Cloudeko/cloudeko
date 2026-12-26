@@ -19,7 +19,7 @@
     <assertj.version>3.27.7</assertj.version>
     <threeten-extra.version>1.11.0</threeten-extra.version>
     <cloudeko-state.version>0.1.0</cloudeko-state.version>
-    <cloudeko-pubsub.version>0.1.0</cloudeko-pubsub.version>
+    <cloudeko-pubsub.version>0.1.1</cloudeko-pubsub.version>
     <protobuf-maven-plugin.version>5.1.13</protobuf-maven-plugin.version>
   </properties>
 
