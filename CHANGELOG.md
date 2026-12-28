@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.6](https://github.com/Cloudeko/cloudeko/compare/v0.1.5...v0.1.6) (2026-12-28)
+
+
+### Fixes
+
+* the distribution has services whose windows binaries do not crash ([ef69954](https://github.com/Cloudeko/cloudeko/commit/ef699543f7666d7da36f9e994f112cb12e74ae2a))
+
 ## [0.1.5](https://github.com/Cloudeko/cloudeko/compare/v0.1.4...v0.1.5) (2026-12-24)
 
 
